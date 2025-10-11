@@ -1,0 +1,5 @@
+# Managed by Ansible
+APT::Periodic::Update-Package-Lists "{{ apt_periodic.update_package_lists }}";
+APT::Periodic::Download-Upgradeable-Packages "{{ apt_periodic.download_upgradable_packages }}";
+APT::Periodic::Unattended-Upgrade "{{ apt_periodic.unattended_upgrade }}";
+APT::Periodic::AutocleanInterval "{{ apt_periodic.autoclean_interval }}";

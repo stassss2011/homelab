@@ -1,0 +1,17 @@
+version: "3.9"
+
+include:
+  - path: "docker-compose.networks.yml"
+  - path: "docker-compose.core.yml"
+  - path: "autoheal/docker-compose.autoheal.yml"
+  - path: "ciao/docker-compose.ciao.yml"
+  - path: "cyberchef/docker-compose.cyberchef.yml"
+  - path: "dozzle/docker-compose.dozzle.yml"
+  - path: "grocy/docker-compose.grocy.yml"
+  - path: "homepage/docker-compose.homepage.yml"
+  - path: "jupyter/docker-compose.jupyter.yml"
+  - path: "portainer/docker-compose.portainer.yml"
+  # - path: "page404/docker-compose.page404.yml"
+  - path: "stirling-pdf/docker-compose.stirling-pdf.yml"
+  - path: "traefik/docker-compose.traefik.yml"
+  - path: "watchtower/docker-compose.watchtower.yml"

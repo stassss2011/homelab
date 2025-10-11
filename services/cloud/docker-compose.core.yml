@@ -1,0 +1,31 @@
+version: "3.9"
+
+services:
+  headscale:
+    image: headscale/headscale:0.23.0
+    container_name: headscale
+    restart: unless-stopped
+    command: headscale serve
+    networks:
+      - srv
+    ports:
+      - "443:443/tcp"
+      - "3478:3478/udp"
+      - "9090:9090/tcp"
+    volumes:
+      - ./headscale/config.yaml:/etc/headscale/config.yaml:ro
+      - ./headscale/data:/var/lib/headscale
+      - ./headscale/cache:/var/lib/headscale/cache
+    environment:
+      - HEADSCALE_LOG_LEVEL=info
+
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    container_name: uptime-kuma
+    restart: unless-stopped
+    networks:
+      - srv
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./uptime-kuma:/app/data

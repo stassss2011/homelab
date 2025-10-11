@@ -1,0 +1,30 @@
+version: "3.9"
+
+services:
+  portainer:
+    image: "portainer/portainer-ce:alpine"
+    labels:
+      traefik.enable: true
+      traefik.http.routers.portainer.rule: "Host(`portainer.${SITE:-localhost}`)"
+      traefik.http.services.portainer.loadbalancer.server.port: 9000
+      homepage.group: "Monitoring"
+      homepage.name: "Portainer"
+      homepage.icon: "portainer.svg"
+      homepage.href: "https://portainer.${SITE:-localhost}/"
+      homepage.description: "Container management UI"
+      homepage.widget.type: "portainer"
+      homepage.widget.url: "https://portainer.${SITE:-localhost}"
+      homepage.widget.env: "2"
+      homepage.widget.key: "${PORTAINER_ACCESS_TOKEN}"
+    networks:
+      - "srv"
+    restart: "always"
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock"
+      - "./data:/data"
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:9000/api/system/status || exit 1
+      start_period: 15s
+      interval: 15s
+      timeout: 5s
+      retries: 5

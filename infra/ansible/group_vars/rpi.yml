@@ -1,0 +1,38 @@
+---
+gitops_project_dir: "{{ gitops_base_dir }}/rpi"
+
+gitops_compose_files:
+  - src: "{{ playbook_dir }}/../services/rpi/docker-compose.yml"
+    dest: "{{ gitops_project_dir }}/docker-compose.yml"
+    project_name: rpi
+
+gitops_volume_paths:
+  - "{{ gitops_project_dir }}/data/mosquitto/data"
+  - "{{ gitops_project_dir }}/data/mosquitto/log"
+  - "{{ gitops_project_dir }}/jackett/config"
+  - "{{ gitops_project_dir }}/jackett/downloads"
+  - "{{ gitops_project_dir }}/speedtest/config"
+  - "{{ gitops_project_dir }}/torrserver/CACHE"
+  - "{{ gitops_project_dir }}/torrserver/CONFIG"
+
+gitops_support_items:
+  - src: "{{ playbook_dir }}/../services/rpi/docker-compose.core.yml"
+    dest: "{{ gitops_project_dir }}/docker-compose.core.yml"
+  - src: "{{ playbook_dir }}/../services/rpi/docker-compose.networks.yml"
+    dest: "{{ gitops_project_dir }}/docker-compose.networks.yml"
+  - src: "{{ playbook_dir }}/../services/rpi/jackett/"
+    dest: "{{ gitops_project_dir }}/jackett/"
+    directory_mode: "0755"
+  - src: "{{ playbook_dir }}/../services/rpi/speedtest/"
+    dest: "{{ gitops_project_dir }}/speedtest/"
+    directory_mode: "0755"
+  - src: "{{ playbook_dir }}/../services/rpi/torrserver/"
+    dest: "{{ gitops_project_dir }}/torrserver/"
+    directory_mode: "0755"
+
+restic_backup_paths:
+  - "{{ gitops_project_dir }}"
+restic_backup_excludes:
+  - "{{ gitops_project_dir }}/jackett/downloads"
+  - "{{ gitops_project_dir }}/torrserver/CACHE"
+  - "{{ gitops_project_dir }}/**/log/*"

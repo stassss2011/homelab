@@ -1,0 +1,19 @@
+[Unit]
+Description=Restic backup job
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile={{ restic_env_file }}
+ExecStart={{ restic_script_path }}
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+SuccessExitStatus=0
+
+[Install]
+WantedBy=multi-user.target

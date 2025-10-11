@@ -1,0 +1,6 @@
+services/cloud/.env
+services/cloud/.env.default
+services/cloud/.env.generated
+services/cloud/log.log
+services/cloud/patch.patch
+services/rpi/.env

@@ -1,0 +1,61 @@
+---
+gitops_base_dir: /opt/gitops
+gitops_compose_pull: true
+
+common_packages:
+  - ca-certificates
+  - curl
+  - git
+  - gnupg
+  - python3-pip
+  - unzip
+
+docker_repo_channel: stable
+docker_users: []
+docker_arch_map:
+  x86_64: amd64
+  aarch64: arm64
+  armv7l: armhf
+  armv6l: armhf
+
+tailscale_enable_client: true
+tailscale_login_server: https://headscale.example.com
+tailscale_auth_key: "{{ vault_tailscale_auth_key | default('') }}"
+tailscale_hostname: "{{ inventory_hostname }}"
+tailscale_accept_routes: true
+tailscale_accept_dns: false
+tailscale_extra_args: []
+tailscale_tags: []
+
+headscale_enabled: false
+
+restic_repository: "rclone:onedrive:homelab-backups"
+restic_password: "{{ vault_restic_password | default('') }}"
+restic_rclone_config: "{{ vault_restic_rclone_config | default('') }}"
+restic_backup_tags:
+  - homelab
+restic_forget_args:
+  - "--keep-hourly"
+  - "48"
+  - "--keep-daily"
+  - "14"
+  - "--keep-weekly"
+  - "8"
+  - "--keep-monthly"
+  - "6"
+restic_backup_excludes: []
+restic_timer_calendar: "hourly"
+restic_timer_randomized_delay_sec: "15m"
+restic_check_args:
+  - "--read-data-subset=1%"
+
+apt_periodic:
+  update_package_lists: "1"
+  download_upgradable_packages: "1"
+  unattended_upgrade: "1"
+  autoclean_interval: "7"
+
+unattended_auto_reboot: true
+unattended_auto_reboot_time: "03:30"
+unattended_auto_reboot_with_users: false
+unattended_remove_unused_dependencies: true

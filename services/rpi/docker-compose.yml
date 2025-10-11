@@ -1,0 +1,8 @@
+version: "3.9"
+
+include:
+  - path: "docker-compose.networks.yml"
+  - path: "docker-compose.core.yml"
+  - path: "jackett/docker-compose.jackett.yml"
+  - path: "speedtest/docker-compose.speedtest.yml"
+  - path: "torrserver/docker-compose.torrserver.yml"

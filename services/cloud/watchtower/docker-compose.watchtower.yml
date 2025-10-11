@@ -1,0 +1,33 @@
+version: "3.9"
+
+services:
+  watchtower:
+    image: "containrrr/watchtower:${WATCHTOWER_IMAGE_VERSION:-latest}"
+    environment:
+      WATCHTOWER_CLEANUP: "${WATCHTOWER_CLEANUP:-true}"
+      WATCHTOWER_ROLLING_RESTART: "${WATCHTOWER_ROLLING_RESTART:-true}"
+      # run at 2am everyday
+      TZ: Europe/Kyiv
+      WATCHTOWER_SCHEDULE: "${WATCHTOWER_SCHEDULE:-0 0 2 * * *}"
+      WATCHTOWER_LIFECYCLE_HOOKS: True
+      WATCHTOWER_NOTIFICATIONS: shoutrrr
+      WATCHTOWER_NOTIFICATION_URL: telegram://${TG_BOT_TOKEN}@telegram/?channels=${TG_CHAT_ID}
+      WATCHTOWER_HTTP_API_TOKEN: ${WATCHTOWER_API_TOKEN:-mytoken}
+      WATCHTOWER_HTTP_API_METRICS: true
+    labels:
+      traefik.enable: true
+      traefik.http.routers.watchtower.rule: "Host(`watchtower.${SITE:-localhost}`)"
+      traefik.http.services.watchtower.loadbalancer.server.port: "8080"
+      homepage.group: "Infra"
+      homepage.name: "Watchtower"
+      homepage.icon: "watchtower.svg"
+      homepage.href: "https://watchtower.${SITE:-localhost}/"
+      homepage.description: "Automatically update running Docker containers"
+      homepage.widget.type: watchtower
+      homepage.widget.url: "https://watchtower.${SITE:-localhost}"
+      homepage.widget.key: ${WATCHTOWER_API_TOKEN:-mytoken}
+    restart: "always"
+    networks:
+      - "srv"
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock"

@@ -1,0 +1,91 @@
+---
+- name: Determine Tailscale repository distribution
+  ansible.builtin.set_fact:
+    tailscale_repo_distribution: "{{ 'debian' if ansible_distribution | lower in ['debian', 'raspbian'] else ansible_distribution | lower }}"
+  when: tailscale_enable_client | bool
+
+- name: Ensure Tailscale keyring directory exists
+  ansible.builtin.file:
+    path: /usr/share/keyrings
+    state: directory
+    mode: "0755"
+  when: tailscale_enable_client | bool
+
+- name: Install Tailscale GPG key
+  ansible.builtin.get_url:
+    url: https://pkgs.tailscale.com/stable/{{ tailscale_repo_distribution }}/{{ ansible_distribution_release }}.noarch.gpg
+    dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+    mode: "0644"
+  when: tailscale_enable_client | bool
+
+- name: Configure Tailscale apt repository
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/tailscale.sources
+    mode: "0644"
+    content: |
+      Types: deb
+      URIs: https://pkgs.tailscale.com/stable/{{ tailscale_repo_distribution }}
+      Suites: {{ ansible_distribution_release }}
+      Components: main
+      Signed-By: /usr/share/keyrings/tailscale-archive-keyring.gpg
+  when: tailscale_enable_client | bool
+  register: tailscale_repo
+
+- name: Update apt cache after Tailscale repo change
+  ansible.builtin.apt:
+    update_cache: true
+  when:
+    - tailscale_enable_client | bool
+    - tailscale_repo is changed
+
+- name: Install Tailscale
+  ansible.builtin.apt:
+    name: tailscale
+    state: present
+  when: tailscale_enable_client | bool
+
+- name: Ensure tailscaled service is enabled
+  ansible.builtin.service:
+    name: tailscaled
+    enabled: true
+    state: started
+  when: tailscale_enable_client | bool
+
+- name: Check current Tailscale status
+  ansible.builtin.command: tailscale status --json
+  register: tailscale_status
+  changed_when: false
+  failed_when: false
+  when: tailscale_enable_client | bool
+
+- name: Warn when Tailscale auth key is missing
+  ansible.builtin.debug:
+    msg: >-
+      Tailscale auth key is not set. Provide vault_tailscale_auth_key to enrol {{ inventory_hostname }}
+      automatically with {{ tailscale_login_server }}.
+  when:
+    - tailscale_enable_client | bool
+    - tailscale_auth_key | length == 0
+    - tailscale_status.rc != 0 or ('Running' not in tailscale_status.stdout)
+  tags: ["tailscale"]
+
+- name: Bring Tailscale interface up
+  ansible.builtin.command: >
+    tailscale up
+    --login-server {{ tailscale_login_server }}
+    --authkey {{ tailscale_auth_key }}
+    --hostname {{ tailscale_hostname }}
+    --accept-dns={{ 'true' if tailscale_accept_dns else 'false' }}
+    --accept-routes={{ 'true' if tailscale_accept_routes else 'false' }}
+    {% if tailscale_tags | length > 0 %}--advertise-tags={{ tailscale_tags | join(',') }}{% endif %}
+    {% if tailscale_extra_args | length > 0 %}{{ tailscale_extra_args | join(' ') }}{% endif %}
+  when:
+    - tailscale_enable_client | bool
+    - tailscale_auth_key | length > 0
+    - tailscale_status.rc != 0 or ('Running' not in tailscale_status.stdout)
+  register: tailscale_up
+
+- name: Debug Tailscale bring-up output
+  ansible.builtin.debug:
+    var: tailscale_up.stdout_lines
+  when: tailscale_up is defined and tailscale_up.stdout is defined

@@ -1,0 +1,25 @@
+---
+- name: Prepare all nodes
+  hosts: all
+  become: true
+  roles:
+    - role: common
+      tags: ["common"]
+    - role: docker
+      tags: ["docker"]
+    - role: tailscale_client
+      tags: ["tailscale"]
+    - role: gitops_services
+      tags: ["services"]
+    - role: backup_restic
+      tags: ["backup"]
+    - role: maintenance
+      tags: ["maintenance"]
+
+- name: Configure Headscale control plane
+  hosts: headscale
+  become: true
+  roles:
+    - role: headscale
+      tags: ["headscale"]
+  when: headscale_enabled | bool

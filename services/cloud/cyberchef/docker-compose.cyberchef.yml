@@ -1,0 +1,17 @@
+version: "3.9"
+
+services:
+  cyberchef:
+    image: "mpepping/cyberchef:latest"
+    labels:
+      traefik.enable: true
+      traefik.http.routers.cyberchef.rule: "Host(`cyberchef.${SITE:-localhost}`)"
+      traefik.http.services.cyberchef.loadbalancer.server.port: 8000
+      homepage.group: "Tools"
+      homepage.name: "Cyberchef"
+      homepage.icon: "cyberchef.svg"
+      homepage.href: "https://cyberchef.${SITE:-localhost}/"
+      homepage.description: "The Cyber Swiss Army Knife"
+    networks:
+      - "srv"
+    restart: unless-stopped

@@ -1,0 +1,41 @@
+---
+- name: Validate Headscale variables
+  ansible.builtin.assert:
+    that:
+      - headscale_project_dir is defined
+      - headscale_config_file is defined
+      - headscale_data_dir is defined
+      - headscale_cache_dir is defined
+      - headscale_hostname is defined
+      - headscale_acme_email is defined
+    fail_msg: "Headscale variables are missing. Check group_vars/cloud.yml."
+
+- name: Ensure Headscale directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0750"
+  loop:
+    - "{{ headscale_project_dir }}"
+    - "{{ headscale_project_dir }}/headscale"
+    - "{{ headscale_data_dir }}"
+    - "{{ headscale_cache_dir }}"
+
+- name: Render Headscale config
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ headscale_config_file }}"
+    mode: "0640"
+  register: headscale_config
+
+- name: Restart Headscale service when config changes
+  community.docker.docker_compose:
+    project_src: "{{ headscale_project_dir }}"
+    files:
+      - docker-compose.yml
+    pull: false
+    services:
+      - headscale
+    restarted: true
+    state: present
+  when: headscale_config is changed

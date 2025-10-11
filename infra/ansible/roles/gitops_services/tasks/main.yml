@@ -1,0 +1,45 @@
+---
+- name: Skip service deployment when no compose files are defined
+  ansible.builtin.meta: end_host
+  when: gitops_compose_files is not defined or gitops_compose_files | length == 0
+
+- name: Ensure GitOps project directories exist
+  ansible.builtin.file:
+    path: "{{ item.dest | dirname }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ gitops_compose_files }}"
+
+- name: Ensure data directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ gitops_volume_paths | default([]) }}"
+
+- name: Sync service assets
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    mode: "{{ item.mode | default(omit) }}"
+    directory_mode: "{{ item.directory_mode | default('0755') }}"
+    force: true
+  loop: "{{ gitops_support_items | default([]) }}"
+
+- name: Deploy docker-compose definitions
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    mode: "0644"
+  loop: "{{ gitops_compose_files }}"
+
+- name: Apply docker compose stacks
+  community.docker.docker_compose:
+    project_src: "{{ item.dest | dirname }}"
+    files:
+      - "{{ item.dest | basename }}"
+    pull: "{{ gitops_compose_pull }}"
+    state: present
+  loop: "{{ gitops_compose_files }}"
+  when: gitops_compose_files | length > 0
+  tags: ["services"]

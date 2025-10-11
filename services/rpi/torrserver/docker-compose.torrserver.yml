@@ -1,0 +1,32 @@
+version: "3.9"
+
+services:
+  torrserver:
+    image: "ghcr.io/yourok/torrserver"
+    labels:
+      traefik.enable: true
+      traefik.http.routers.torrserver.rule: "Host(`torrserver.${SITE:-localhost}`)"
+      traefik.http.routers.torrserver.middlewares: "cors-allow"
+      traefik.http.services.torrserver.loadbalancer.server.port: 8090
+      homepage.group: "Hohoho ☠️"
+      homepage.name: "Torrserver"
+      homepage.icon: "torrserver.png"
+      homepage.href: "https://torrserver.${SITE:-localhost}/"
+      homepage.description: "Torrent to HTTP stream"
+    networks:
+      - "srv"
+    environment:
+        - TS_DONTKILL=1
+        - TS_HTTPAUTH=0
+        - TS_CONF_PATH=/opt/ts/config
+        - TS_TORR_DIR=/opt/ts/torrents
+    volumes:
+        - './CACHE:/opt/ts/torrents'
+        - './CONFIG:/opt/ts/config'
+    restart: unless-stopped
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider "http://localhost:8090/echo" || exit 1
+      interval: 5s
+      retries: 3
+      start_period: 30s
+      timeout: 10s

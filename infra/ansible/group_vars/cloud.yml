@@ -1,0 +1,49 @@
+---
+headscale_enabled: true
+headscale_hostname: headscale.example.com
+headscale_acme_email: admin@example.com
+headscale_project_dir: "{{ gitops_base_dir }}/cloud"
+headscale_config_file: "{{ headscale_project_dir }}/headscale/config.yaml"
+headscale_data_dir: "{{ headscale_project_dir }}/headscale/data"
+headscale_cache_dir: "{{ headscale_project_dir }}/headscale/cache"
+headscale_state_mount_path: /var/lib/headscale
+headscale_cache_mount_path: /var/lib/headscale/cache
+headscale_listen_addr: "0.0.0.0:443"
+headscale_metrics_addr: "127.0.0.1:9090"
+headscale_derp_stun_addr: "0.0.0.0:3478"
+
+gitops_project_dir: "{{ headscale_project_dir }}"
+
+gitops_compose_files:
+  - src: "{{ playbook_dir }}/../services/cloud/docker-compose.yml"
+    dest: "{{ gitops_project_dir }}/docker-compose.yml"
+    project_name: cloud
+
+gitops_volume_paths:
+  - "{{ headscale_project_dir }}/headscale/data"
+  - "{{ headscale_project_dir }}/headscale/cache"
+  - "{{ headscale_project_dir }}/uptime-kuma"
+  - "{{ headscale_project_dir }}/ciao/db"
+  - "{{ headscale_project_dir }}/grocy/data"
+  - "{{ headscale_project_dir }}/homepage/config"
+  - "{{ headscale_project_dir }}/homepage/data"
+  - "{{ headscale_project_dir }}/jupyter/config"
+  - "{{ headscale_project_dir }}/jupyter/notebooks"
+  - "{{ headscale_project_dir }}/portainer/data"
+  - "{{ headscale_project_dir }}/stirling-pdf/trainingData"
+  - "{{ headscale_project_dir }}/stirling-pdf/config"
+  - "{{ headscale_project_dir }}/stirling-pdf/customFiles"
+  - "{{ headscale_project_dir }}/traefik/logs"
+  - "{{ headscale_project_dir }}/traefik/dynamic_conf"
+  - "{{ headscale_project_dir }}/traefik/letsencrypt"
+
+gitops_support_items:
+  - src: "{{ playbook_dir }}/../services/cloud/"
+    dest: "{{ gitops_project_dir }}/"
+
+tailscale_login_server: "https://{{ headscale_hostname }}"
+
+restic_backup_paths:
+  - "{{ gitops_project_dir }}"
+restic_backup_excludes:
+  - "{{ gitops_project_dir }}/**/logs/*"

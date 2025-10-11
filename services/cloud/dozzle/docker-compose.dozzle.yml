@@ -1,0 +1,24 @@
+version: "3.9"
+services:
+  dozzle:
+    image: amir20/dozzle:latest
+    restart: always
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    labels:
+      traefik.enable: true
+      traefik.http.routers.dozzle.rule: "Host(`dozzle.${SITE:-localhost}`)"
+      traefik.http.services.dozzle.loadbalancer.server.port: 8080
+      homepage.group: "Monitoring"
+      homepage.name: "Dozzle"
+      homepage.icon: "dozzle.svg"
+      homepage.href: "https://dozzle.${SITE:-localhost}/"
+      homepage.description: "Log viewer for Docker"
+    networks:
+      - "srv"
+    healthcheck:
+      test: ["CMD", "/dozzle", "healthcheck"]
+      interval: 3s
+      timeout: 30s
+      retries: 5
+      start_period: 30s

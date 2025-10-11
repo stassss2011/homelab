@@ -1,0 +1,5 @@
+// Managed by Ansible
+Unattended-Upgrade::Automatic-Reboot "{{ 'true' if unattended_auto_reboot else 'false' }}";
+Unattended-Upgrade::Automatic-Reboot-Time "{{ unattended_auto_reboot_time }}";
+Unattended-Upgrade::Automatic-Reboot-WithUsers "{{ 'true' if unattended_auto_reboot_with_users else 'false' }}";
+Unattended-Upgrade::Remove-Unused-Dependencies "{{ 'true' if unattended_remove_unused_dependencies else 'false' }}";

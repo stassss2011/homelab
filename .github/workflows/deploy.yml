@@ -1,0 +1,60 @@
+name: Deploy Validation
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: {}
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ansible
+      - name: Run validations
+        run: bash scripts/validate.sh
+
+  rollback:
+    needs: validate
+    if: ${{ needs.validate.result == 'failure' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Configure git
+        run: |
+          git config user.name "automation-bot"
+          git config user.email "automation@users.noreply.github.com"
+      - name: Revert failing commit
+        run: |
+          git revert --no-edit "${GITHUB_SHA}"
+      - name: Create rollback PR
+        uses: peter-evans/create-pull-request@v6
+        with:
+          branch: rollback/${{ github.sha }}
+          title: "Rollback: Revert ${{ github.sha }}"
+          commit-message: "chore(rollback): revert ${{ github.sha }}"
+          body: |
+            Automated rollback because deployment validation failed.
+
+            - Failed commit: `${{ github.sha }}`
+            - Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+            Please review the logs, fix the issue, and merge this PR to restore service.
+          base: main

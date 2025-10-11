@@ -1,0 +1,45 @@
+---
+restic_backup_enabled: true
+restic_repository: ""
+restic_password: ""
+restic_rclone_config: ""
+
+restic_config_dir: /etc/restic
+restic_env_file: "{{ restic_config_dir }}/backup.env"
+restic_password_file: "{{ restic_config_dir }}/password"
+restic_rclone_config_path: "{{ restic_config_dir }}/rclone.conf"
+restic_excludes_file: "{{ restic_config_dir }}/excludes.txt"
+restic_script_path: /usr/local/bin/restic-backup
+restic_cache_dir: /var/cache/restic
+
+restic_backup_paths: []
+restic_backup_excludes: []
+restic_backup_tags: ["homelab"]
+restic_backup_host: "{{ inventory_hostname }}"
+restic_add_hostname_tag: true
+
+restic_env_extra_vars: {}
+
+restic_forget_enabled: true
+restic_forget_args:
+  - "--keep-hourly"
+  - "48"
+  - "--keep-daily"
+  - "14"
+  - "--keep-weekly"
+  - "8"
+  - "--keep-monthly"
+  - "6"
+
+restic_check_enabled: true
+restic_check_args:
+  - "--read-data-subset=1%"
+
+restic_timer_calendar: "hourly"
+restic_timer_randomized_delay_sec: "10m"
+
+restic_dependencies:
+  - restic
+  - rclone
+
+restic_bin: /usr/bin/restic

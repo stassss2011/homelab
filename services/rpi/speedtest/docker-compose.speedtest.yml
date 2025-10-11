@@ -1,0 +1,26 @@
+version: "3.9"
+
+services:
+  speedtest-tracker:
+    image: lscr.io/linuxserver/speedtest-tracker:latest
+    restart: unless-stopped
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/Kyiv
+      - DB_CONNECTION=sqlite
+    volumes:
+      - ./config:/config
+    labels:
+      traefik.enable: true
+      traefik.http.routers.speedtest.rule: "Host(`speedtest.${SITE:-localhost}`)"
+      traefik.http.services.speedtest.loadbalancer.server.port: "80"
+      homepage.group: "Monitoring"
+      homepage.name: "Speedtest"
+      homepage.icon: "speedtest-tracker.png"
+      homepage.href: "https://speedtest.${SITE:-localhost}/"
+      homepage.description: "Speedtest Tracker"
+      homepage.widget.type: speedtest
+      homepage.widget.url: "https://speedtest.${SITE:-localhost}"
+    networks:
+      - "srv"

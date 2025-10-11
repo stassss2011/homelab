@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Managed by Ansible
+set -euo pipefail
+
+log() {
+  printf '[%s] %s\n' "$(date --iso-8601=seconds)" "$*"
+}
+
+ENV_FILE={{ restic_env_file | quote }}
+EXCLUDES_FILE={{ restic_excludes_file | quote }}
+RESTIC_BIN={{ restic_bin | quote }}
+HOST_NAME={{ restic_backup_host | quote }}
+
+if [[ ! -r "$ENV_FILE" ]]; then
+  log "Environment file $ENV_FILE not found or not readable"
+  exit 1
+fi
+
+# shellcheck disable=SC1090
+source "$ENV_FILE"
+
+BACKUP_PATHS=(
+{% for path in restic_backup_paths %}
+  {{ path | quote }}
+{% endfor %}
+)
+
+BACKUP_TAGS=(
+{% for tag in restic_backup_tags %}
+  {{ tag | quote }}
+{% endfor %}
+{% if restic_add_hostname_tag %}
+  {{ ('host:' ~ restic_backup_host) | quote }}
+{% endif %}
+)
+
+available_paths=()
+for target in "${BACKUP_PATHS[@]}"; do
+  if [[ -e "$target" ]]; then
+    available_paths+=("$target")
+  else
+    log "Skipping missing path $target"
+  fi
+done
+
+if [[ ${#available_paths[@]} -eq 0 ]]; then
+  log "No existing backup paths remaining, exiting"
+  exit 0
+fi
+
+if ! "$RESTIC_BIN" version >/dev/null; then
+  log "restic binary $RESTIC_BIN not usable"
+  exit 1
+fi
+
+if ! "$RESTIC_BIN" unlock --cleanup-cache; then
+  log "Warning: restic unlock failed (continuing)"
+fi
+
+backup_cmd=("$RESTIC_BIN" backup --host "$HOST_NAME")
+
+if [[ -s "$EXCLUDES_FILE" ]]; then
+  backup_cmd+=(--exclude-file "$EXCLUDES_FILE")
+fi
+
+for tag in "${BACKUP_TAGS[@]}"; do
+  backup_cmd+=(--tag "$tag")
+done
+
+backup_cmd+=("${available_paths[@]}")
+
+log "Starting restic backup"
+"${backup_cmd[@]}"
+log "Backup completed"
+
+{% if restic_forget_enabled %}
+forget_cmd=("$RESTIC_BIN" forget
+{% for arg in restic_forget_args %}
+  {{ arg | quote }}
+{% endfor %}
+  --prune)
+log "Applying retention policy"
+"${forget_cmd[@]}"
+{% endif %}
+
+{% if restic_check_enabled %}
+check_cmd=("$RESTIC_BIN" check
+{% for arg in restic_check_args %}
+  {{ arg | quote }}
+{% endfor %}
+)
+log "Running restic check"
+"${check_cmd[@]}"
+{% endif %}
+
+log "Restic backup workflow finished"

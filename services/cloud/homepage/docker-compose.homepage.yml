@@ -1,0 +1,15 @@
+version: "3.9"
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    restart: unless-stopped
+    volumes:
+      - ./config:/app/config
+      - ./data:/app/public/images
+      - /var/run/docker.sock:/var/run/docker.sock
+    labels:
+      traefik.enable: true
+      traefik.http.routers.homepage.rule: "Host(`homepage.${SITE:-localhost}`)"
+      traefik.http.services.homepage.loadbalancer.server.port: 3000
+    networks:
+      - "srv"

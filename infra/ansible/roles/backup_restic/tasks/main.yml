@@ -1,0 +1,100 @@
+---
+- name: Ensure restic backups are disabled when not requested
+  ansible.builtin.systemd:
+    name: restic-backup.timer
+    state: stopped
+    enabled: false
+  when: not restic_backup_enabled | bool
+
+- name: Validate restic configuration
+  ansible.builtin.assert:
+    that:
+      - restic_repository | length > 0
+      - restic_password | length > 0
+      - restic_rclone_config | length > 0
+      - restic_backup_paths | length > 0
+    fail_msg: "Restic repository, credentials, or backup paths are missing. Check group_vars for backup configuration."
+  when: restic_backup_enabled | bool
+
+- name: Install restic dependencies
+  ansible.builtin.apt:
+    name: "{{ restic_dependencies }}"
+    state: present
+    update_cache: true
+  when: restic_backup_enabled | bool
+
+- name: Ensure restic directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0700"
+  loop:
+    - "{{ restic_config_dir }}"
+    - "{{ restic_cache_dir }}"
+  when: restic_backup_enabled | bool
+
+- name: Deploy restic password file
+  ansible.builtin.copy:
+    dest: "{{ restic_password_file }}"
+    content: "{{ restic_password }}\n"
+    mode: "0600"
+  no_log: true
+  when: restic_backup_enabled | bool
+
+- name: Deploy rclone configuration
+  ansible.builtin.copy:
+    dest: "{{ restic_rclone_config_path }}"
+    content: "{{ restic_rclone_config | trim }}\n"
+    mode: "0600"
+  no_log: true
+  when: restic_backup_enabled | bool
+
+- name: Render restic environment file
+  ansible.builtin.template:
+    src: backup.env.j2
+    dest: "{{ restic_env_file }}"
+    mode: "0600"
+  when: restic_backup_enabled | bool
+
+- name: Render restic excludes file
+  ansible.builtin.template:
+    src: excludes.txt.j2
+    dest: "{{ restic_excludes_file }}"
+    mode: "0640"
+  when: restic_backup_enabled | bool
+
+- name: Install restic backup script
+  ansible.builtin.template:
+    src: backup.sh.j2
+    dest: "{{ restic_script_path }}"
+    mode: "0750"
+  when: restic_backup_enabled | bool
+  notify:
+    - Restart restic backup timer
+
+- name: Install restic systemd service
+  ansible.builtin.template:
+    src: restic-backup.service.j2
+    dest: /etc/systemd/system/restic-backup.service
+    mode: "0644"
+  when: restic_backup_enabled | bool
+  notify:
+    - Reload systemd daemon
+    - Restart restic backup timer
+
+- name: Install restic systemd timer
+  ansible.builtin.template:
+    src: restic-backup.timer.j2
+    dest: /etc/systemd/system/restic-backup.timer
+    mode: "0644"
+  when: restic_backup_enabled | bool
+  notify:
+    - Reload systemd daemon
+    - Restart restic backup timer
+
+- name: Ensure restic backup timer enabled
+  ansible.builtin.systemd:
+    name: restic-backup.timer
+    enabled: true
+    state: started
+  when: restic_backup_enabled | bool

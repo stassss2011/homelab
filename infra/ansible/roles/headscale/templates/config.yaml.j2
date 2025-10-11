@@ -1,0 +1,20 @@
+server_url: "https://{{ headscale_hostname }}"
+listen_addr: "{{ headscale_listen_addr }}"
+metrics_listen_addr: "{{ headscale_metrics_addr }}"
+tls_letsencrypt_hostname: "{{ headscale_hostname }}"
+tls_letsencrypt_email: "{{ headscale_acme_email }}"
+tls_letsencrypt_cache_dir: "{{ headscale_cache_mount_path }}"
+db_type: sqlite
+db_path: "{{ headscale_state_mount_path }}/db.sqlite"
+private_key_path: "{{ headscale_state_mount_path }}/private.key"
+log:
+  level: info
+  format: text
+derp:
+  server:
+    enabled: true
+    region_id: 999
+    region_code: "hmlb"
+    region_name: "Homelab"
+    stun_listen_addr: "{{ headscale_derp_stun_addr }}"
+    urls: []

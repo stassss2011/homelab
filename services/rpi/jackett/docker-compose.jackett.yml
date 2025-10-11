@@ -1,0 +1,31 @@
+version: "3.9"
+
+services:
+  jackett:
+    image: "linuxserver/jackett:${JACKETT_IMAGE_VERSION:-latest}"
+    dns:
+      - "1.1.1.1"
+    environment:
+      PGID: "${JACKETT_GPID:-1000}"
+      PUID: "${JACKETT_PUID:-1000}"
+      TZ: "${TZ:-Europe/Paris}"
+    healthcheck:
+      test: ["CMD", "curl", "0.0.0.0:9117/UI/Login?ReturnUrl=%2FUI%2FDashboard"]
+    labels:
+      traefik.enable: true
+      traefik.http.routers.jackett.rule: "Host(`jackett.${SITE:-localhost}`)"
+      traefik.http.routers.jackett.middlewares: "cors-allow"
+      traefik.http.services.jackett.loadbalancer.server.port: 9117
+      homepage.group: "Hohoho ☠️"
+      homepage.name: "Jackett"
+      homepage.icon: "jackett.svg"
+      homepage.href: "https://jackett.${SITE:-localhost}/"
+      homepage.description: "Torrent indexer"
+      homepage.widget.type: "jackett"
+      homepage.widget.url: "https://jackett.${SITE:-localhost}"
+    networks:
+      - "srv"
+    restart: "always"
+    volumes:
+      - "./config:/config"
+      - "./downloads:/downloads"

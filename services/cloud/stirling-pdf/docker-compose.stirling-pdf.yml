@@ -1,0 +1,29 @@
+version: "3.9"
+
+services:
+  stirling-pdf:
+    image: frooodle/s-pdf:latest
+    labels:
+      traefik.enable: true
+      traefik.http.routers.spdf.rule: "Host(`spdf.${SITE:-localhost}`)"
+      traefik.http.services.spdf.loadbalancer.server.port: 8080
+      homepage.group: "Tools"
+      homepage.name: "Stirling-pdf"
+      homepage.icon: "stirling-pdf.svg"
+      homepage.href: "https://spdf.${SITE:-localhost}/"
+      homepage.description: "PDF manipulation tool"
+    restart: unless-stopped
+    networks:
+      - "srv"
+    volumes:
+      - ./trainingData:/usr/share/tesseract-ocr/5/tessdata #Required for extra OCR languages
+      - ./config:/configs
+      - ./customFiles:/customFiles/
+    environment:
+      - DOCKER_ENABLE_SECURITY=false
+    healthcheck:
+      test: curl --fail http://localhost:8080 || exit 1
+      interval: 30s
+      retries: 3
+      start_period: 40s
+      timeout: 10s

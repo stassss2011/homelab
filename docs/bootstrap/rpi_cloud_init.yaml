@@ -1,0 +1,53 @@
+#cloud-config
+users:
+  - name: ops
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    groups: [sudo, docker]
+    lock_passwd: true
+    ssh_authorized_keys:
+      - ssh-ed25519 AAAA...replace-with-your-key
+
+package_update: true
+package_upgrade: true
+packages:
+  - git
+  - python3
+  - python3-pip
+
+write_files:
+  - path: /usr/local/bin/homelab-bootstrap.sh
+    owner: ops:ops
+    permissions: '0755'
+    content: |
+      #!/usr/bin/env bash
+      set -euo pipefail
+      REPO_URL="https://github.com/your-user/homelab-codex.git" # TODO: set to your repo
+      GIT_BRANCH="main"
+      WORKDIR="/opt/homelab"
+      VAULT_PASSWORD="SetYourVaultPasswordHere"
+
+      mkdir -p "$WORKDIR"
+      cd "$WORKDIR"
+      if [ ! -d repo ]; then
+        git clone "$REPO_URL" repo
+      fi
+      cd repo
+      git fetch origin
+      git checkout "$GIT_BRANCH"
+      git pull --ff-only origin "$GIT_BRANCH"
+
+      echo "$VAULT_PASSWORD" > infra/ansible/.vault_pass
+      chmod 600 infra/ansible/.vault_pass
+
+      cat <<'VAULT' > infra/ansible/group_vars/vault.yml
+$ANSIBLE_VAULT;1.1;AES256
+# Replace with your encrypted vault data
+VAULT
+
+      ansible-galaxy collection install -r infra/ansible/requirements.yml
+      cd infra/ansible
+      ANSIBLE_VAULT_PASSWORD_FILE=.vault_pass ansible-playbook playbooks/site.yml --limit rpi
+
+runcmd:
+  - [ bash, -c, "python3 -m pip install --upgrade pip ansible" ]
+  - [ bash, /usr/local/bin/homelab-bootstrap.sh ]

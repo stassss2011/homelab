@@ -1,0 +1,46 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":semanticCommits",
+    ":separateMajorReleases",
+    ":recreateClosed"
+  ],
+  "enabledManagers": [
+    "dockerfile",
+    "docker-compose",
+    "github-actions",
+    "pip_requirements"
+  ],
+  "docker-compose": {
+    "fileMatch": [
+      "(^|/)services/.+/docker-compose\\..+\\.yml$",
+      "(^|/)services/.+/docker-compose\\.yml$"
+    ]
+  },
+  "timezone": "Europe/Kyiv",
+  "schedule": [
+    "before 5am on monday"
+  ],
+  "packageRules": [
+    {
+      "matchManagers": [
+        "docker-compose",
+        "dockerfile"
+      ],
+      "automerge": false,
+      "prCreation": "not-pending",
+      "commitMessageTopic": "{{depName}} container"
+    },
+    {
+      "matchPackageNames": [
+        "headscale/headscale",
+        "tailscale/tailscale"
+      ],
+      "enabled": false,
+      "description": "Pin critical networking components until manually tested."
+    }
+  ],
+  "osvVulnerabilityAlerts": true,
+  "dependencyDashboard": true
+}
