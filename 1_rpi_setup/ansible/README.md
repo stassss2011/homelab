@@ -1,15 +1,24 @@
 # Install the CM4 fan controller
 
-The playbook installs the latest stable ARM64 release from GitHub, checks its
-SHA-256 checksum, and applies the CPU and NVMe cooling settings. It can replace
-the older `fan_controller.service` on an existing Pi.
+The playbook installs an ARM64 release from GitHub, checks its SHA-256 checksum,
+and applies the CPU and NVMe cooling settings. It can replace the older
+`fan_controller.service` on an existing Pi.
+
+## Deploy the homelab CM4
+
+Run the playbook from a clean checkout of the Git commit you want to deploy.
 
 ```sh
-ansible-playbook -i 'raspberrypi.local,' -u stas fan.yml
+ansible-playbook -i inventory/cm4.yml fan.yml
 ```
 
-Each run checks for a newer stable release. To use a fixed release, add
-`-e cm4_fan_release=0.1.1` or set that variable in inventory.
+The CM4 inventory pins the version and the package SHA-256 in Git. For an
+upgrade, update both together in the inventory and apply that commit. The
+playbook uses the committed checksum to verify the downloaded package.
+
+For ad hoc installs, `ansible-playbook -i 'raspberrypi.local,' -u stas fan.yml`
+resolves the latest stable release and verifies it against the release's
+checksums.
 
 Use the Pi's address or an inventory host if mDNS is unavailable. The target
 needs SSH, Python, Debian ARM64, and sudo. On a fresh image, the role enables

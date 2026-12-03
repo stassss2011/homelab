@@ -1,5 +1,6 @@
 ---
 cm4_fan_release: latest
+cm4_fan_package_sha256: ""
 cm4_fan_repository: stassss2011/cm4-fan-controller
 cm4_fan_release_url: "https://github.com/{{ cm4_fan_repository }}/releases/download/v{{ cm4_fan_resolved_release }}"
 cm4_fan_bus: 10

@@ -29,6 +29,13 @@
     fail_msg: "Expected a stable version for the fan controller, got {{ cm4_fan_resolved_release }}."
     success_msg: "Selected CM4 fan controller v{{ cm4_fan_resolved_release }}."
 
+- name: Validate the committed package checksum
+  ansible.builtin.assert:
+    that:
+      - cm4_fan_release != 'latest'
+      - cm4_fan_package_sha256 is match('^[0-9a-f]{64}$')
+  when: cm4_fan_package_sha256 | length > 0
+
 - name: Check the I²C device and boot settings
   ansible.builtin.stat:
     path: "/dev/i2c-{{ cm4_fan_bus }}"
@@ -71,7 +78,7 @@
 - name: Download and verify the selected ARM64 package
   ansible.builtin.get_url:
     url: "{{ cm4_fan_release_url }}/cm4-fan-controller_{{ cm4_fan_resolved_release }}-1_arm64.deb"
-    checksum: "sha256:{{ cm4_fan_release_url }}/SHA256SUMS"
+    checksum: "sha256:{{ cm4_fan_package_sha256 or (cm4_fan_release_url ~ '/SHA256SUMS') }}"
     dest: "/var/cache/cm4-fan-controller_{{ cm4_fan_resolved_release }}-1_arm64.deb"
     mode: "0644"
 
