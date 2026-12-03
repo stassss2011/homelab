@@ -1,0 +1,14 @@
+---
+cm4_fan_release: "0.1.0"
+cm4_fan_release_url: "https://github.com/stassss2011/cm4-fan-controller/releases/download/v{{ cm4_fan_release }}"
+cm4_fan_bus: 10
+cm4_fan_poll_ms: 5000
+cm4_fan_watchdog: false
+cm4_fan_nvme: true
+cm4_fan_nvme_offset: 5.0
+cm4_fan_nvme_controller: ""
+cm4_fan_off_c: 45.0
+cm4_fan_on_c: 55.0
+cm4_fan_full_c: 75.0
+cm4_fan_min_pwm: 100
+cm4_fan_cooldown_s: 30

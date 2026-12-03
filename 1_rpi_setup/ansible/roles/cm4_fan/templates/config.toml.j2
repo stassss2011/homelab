@@ -1,0 +1,19 @@
+bus = {{ cm4_fan_bus }}
+address = 0x2f
+poll_ms = {{ cm4_fan_poll_ms }}
+hardware_watchdog = {{ cm4_fan_watchdog | bool | lower }}
+
+[cooling]
+off_c = {{ cm4_fan_off_c | float }}
+on_c = {{ cm4_fan_on_c | float }}
+full_c = {{ cm4_fan_full_c | float }}
+min_pwm = {{ cm4_fan_min_pwm }}
+cooldown_s = {{ cm4_fan_cooldown_s }}
+{% if cm4_fan_nvme | bool %}
+
+[nvme]
+offset_c = {{ cm4_fan_nvme_offset | float }}
+{% if cm4_fan_nvme_controller %}
+controller = {{ cm4_fan_nvme_controller | to_json }}
+{% endif %}
+{% endif %}

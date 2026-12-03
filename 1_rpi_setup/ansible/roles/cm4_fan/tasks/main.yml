@@ -1,0 +1,138 @@
+---
+- name: Verify the target package platform
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.os_family == "Debian"
+      - ansible_facts.architecture == "aarch64"
+      - ansible_facts.service_mgr == "systemd"
+
+- name: Check the I²C device and boot settings
+  ansible.builtin.stat:
+    path: "/dev/i2c-{{ cm4_fan_bus }}"
+  register: cm4_fan_i2c
+
+- name: Enable the VideoCore I²C bus on a fresh CM4
+  when: cm4_fan_bus | int == 10 and not cm4_fan_i2c.stat.exists
+  block:
+    - name: Configure VideoCore I²C on boot
+      ansible.builtin.blockinfile:
+        path: /boot/firmware/config.txt
+        marker: "# {mark} ANSIBLE CM4 FAN CONTROLLER"
+        block: |
+          [all]
+          dtparam=i2c_vc=on
+      register: cm4_fan_boot_config
+
+    - name: Reboot for the boot configuration change
+      ansible.builtin.reboot:
+        msg: Reboot to enable the CM4 fan controller I²C bus
+      when: cm4_fan_boot_config.changed
+
+- name: Check the I²C device after any boot changes
+  ansible.builtin.stat:
+    path: "/dev/i2c-{{ cm4_fan_bus }}"
+  register: cm4_fan_i2c
+
+- name: Check whether a kernel driver owns the fan
+  ansible.builtin.stat:
+    path: "/sys/bus/i2c/devices/{{ cm4_fan_bus }}-002f/driver"
+  register: cm4_fan_kernel_driver
+
+- name: Verify that the EMC2301 bus is available to userspace
+  ansible.builtin.assert:
+    that:
+      - cm4_fan_i2c.stat.exists
+      - not cm4_fan_kernel_driver.stat.exists
+    fail_msg: "Check the I²C bus and remove the i2c-fan overlay, if present, before migrating."
+
+- name: Download the version-pinned ARM64 package
+  ansible.builtin.get_url:
+    url: "{{ cm4_fan_release_url }}/cm4-fan-controller_{{ cm4_fan_release }}-1_arm64.deb"
+    checksum: "sha256:{{ cm4_fan_release_url }}/SHA256SUMS"
+    dest: "/var/cache/cm4-fan-controller_{{ cm4_fan_release }}-1_arm64.deb"
+    mode: "0644"
+
+- name: Install the controller and systemd service
+  ansible.builtin.apt:
+    deb: "/var/cache/cm4-fan-controller_{{ cm4_fan_release }}-1_arm64.deb"
+  register: cm4_fan_package
+
+- name: Create the configuration directory
+  ansible.builtin.file:
+    path: /etc/cm4-fan-controller
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Apply the fan policy
+  ansible.builtin.template:
+    src: config.toml.j2
+    dest: /etc/cm4-fan-controller/config.toml
+    owner: root
+    group: root
+    mode: "0644"
+    validate: "/usr/bin/cm4-fan-controller --config %s check-config"
+  register: cm4_fan_policy
+
+- name: Check whether the older controller is running or enabled
+  ansible.builtin.command: "systemctl {{ item }} --quiet fan_controller.service"
+  loop: [is-active, is-enabled]
+  register: cm4_fan_legacy
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Check whether the Rust controller is already running
+  ansible.builtin.command: systemctl is-active --quiet cm4-fan-controller.service
+  register: cm4_fan_running
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Switch to the Rust service
+  block:
+    - name: Stop the Python controller
+      ansible.builtin.systemd_service:
+        name: fan_controller.service
+        state: stopped
+      when: cm4_fan_legacy.results[0].rc == 0
+
+    - name: Check chip identity and sensors before first start
+      ansible.builtin.command: /usr/bin/cm4-fan-controller probe
+      changed_when: false
+      when: cm4_fan_running.rc != 0
+
+    - name: Start the Rust controller
+      ansible.builtin.systemd_service:
+        name: cm4-fan-controller.service
+        state: "{{ 'restarted' if cm4_fan_package.changed or cm4_fan_policy.changed else 'started' }}"
+
+    - name: Enable the Rust controller after successful startup
+      ansible.builtin.systemd_service:
+        name: cm4-fan-controller.service
+        enabled: true
+
+    - name: Disable the legacy unit
+      ansible.builtin.systemd_service:
+        name: fan_controller.service
+        enabled: false
+      when: cm4_fan_legacy.results[1].rc == 0
+  rescue:
+    - name: Release the fan hardware
+      ansible.builtin.systemd_service:
+        name: cm4-fan-controller.service
+        state: stopped
+        enabled: false
+      when: cm4_fan_legacy.results[0].rc == 0
+
+    - name: Restore the previously running Python controller
+      ansible.builtin.systemd_service:
+        name: fan_controller.service
+        state: started
+        enabled: "{{ cm4_fan_legacy.results[1].rc == 0 }}"
+      when: cm4_fan_legacy.results[0].rc == 0
+
+    - name: Report the unsuccessful migration
+      ansible.builtin.fail:
+        msg: "Could not start the Rust fan controller. Inspect journalctl -u cm4-fan-controller.service."

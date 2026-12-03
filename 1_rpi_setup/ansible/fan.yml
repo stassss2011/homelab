@@ -1,0 +1,6 @@
+---
+- name: Install the CM4 fan controller
+  hosts: all
+  become: true
+  roles:
+    - cm4_fan
