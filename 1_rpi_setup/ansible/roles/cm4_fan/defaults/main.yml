@@ -1,5 +1,5 @@
 ---
-cm4_fan_release: "0.1.0"
+cm4_fan_release: "0.1.1"
 cm4_fan_release_url: "https://github.com/stassss2011/cm4-fan-controller/releases/download/v{{ cm4_fan_release }}"
 cm4_fan_bus: 10
 cm4_fan_poll_ms: 5000
