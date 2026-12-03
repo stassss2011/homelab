@@ -6,6 +6,29 @@
       - ansible_facts.architecture == "aarch64"
       - ansible_facts.service_mgr == "systemd"
 
+- name: Look up the latest stable fan controller release
+  ansible.builtin.uri:
+    url: "https://api.github.com/repos/{{ cm4_fan_repository }}/releases/latest"
+    headers:
+      Accept: application/vnd.github+json
+  delegate_to: localhost
+  become: false
+  check_mode: false
+  register: cm4_fan_latest
+  when: cm4_fan_release == 'latest'
+
+- name: Resolve the selected release version
+  ansible.builtin.set_fact:
+    cm4_fan_resolved_release: >-
+      {{ (cm4_fan_latest.json.tag_name if cm4_fan_release == 'latest' else cm4_fan_release)
+         | regex_replace('^v', '') }}
+
+- name: Verify the selected release has a stable version number
+  ansible.builtin.assert:
+    that: cm4_fan_resolved_release is match('^[0-9]+[.][0-9]+[.][0-9]+$')
+    fail_msg: "Expected a stable version for the fan controller, got {{ cm4_fan_resolved_release }}."
+    success_msg: "Selected CM4 fan controller v{{ cm4_fan_resolved_release }}."
+
 - name: Check the I²C device and boot settings
   ansible.builtin.stat:
     path: "/dev/i2c-{{ cm4_fan_bus }}"
@@ -45,16 +68,17 @@
       - not cm4_fan_kernel_driver.stat.exists
     fail_msg: "Check the I²C bus and remove the i2c-fan overlay, if present, before migrating."
 
-- name: Download the version-pinned ARM64 package
+- name: Download and verify the selected ARM64 package
   ansible.builtin.get_url:
-    url: "{{ cm4_fan_release_url }}/cm4-fan-controller_{{ cm4_fan_release }}-1_arm64.deb"
+    url: "{{ cm4_fan_release_url }}/cm4-fan-controller_{{ cm4_fan_resolved_release }}-1_arm64.deb"
     checksum: "sha256:{{ cm4_fan_release_url }}/SHA256SUMS"
-    dest: "/var/cache/cm4-fan-controller_{{ cm4_fan_release }}-1_arm64.deb"
+    dest: "/var/cache/cm4-fan-controller_{{ cm4_fan_resolved_release }}-1_arm64.deb"
     mode: "0644"
 
 - name: Install the controller and systemd service
   ansible.builtin.apt:
-    deb: "/var/cache/cm4-fan-controller_{{ cm4_fan_release }}-1_arm64.deb"
+    deb: "/var/cache/cm4-fan-controller_{{ cm4_fan_resolved_release }}-1_arm64.deb"
+    policy_rc_d: 101
   register: cm4_fan_package
 
 - name: Create the configuration directory

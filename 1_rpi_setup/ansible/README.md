@@ -1,12 +1,15 @@
 # Install the CM4 fan controller
 
-The playbook installs a pinned ARM64 release, applies the CPU and NVMe cooling
-settings, and enables the systemd service. It can replace the older
-`fan_controller.service` on an existing Pi.
+The playbook installs the latest stable ARM64 release from GitHub, checks its
+SHA-256 checksum, and applies the CPU and NVMe cooling settings. It can replace
+the older `fan_controller.service` on an existing Pi.
 
 ```sh
 ansible-playbook -i 'raspberrypi.local,' -u stas fan.yml
 ```
+
+Each run checks for a newer stable release. To use a fixed release, add
+`-e cm4_fan_release=0.1.1` or set that variable in inventory.
 
 Use the Pi's address or an inventory host if mDNS is unavailable. The target
 needs SSH, Python, Debian ARM64, and sudo. On a fresh image, the role enables
