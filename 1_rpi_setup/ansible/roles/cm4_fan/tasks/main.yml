@@ -108,6 +108,10 @@
         name: cm4-fan-controller.service
         state: "{{ 'restarted' if cm4_fan_package.changed or cm4_fan_policy.changed else 'started' }}"
 
+    - name: Ensure the Rust controller passed the startup conditions
+      ansible.builtin.command: systemctl is-active --quiet cm4-fan-controller.service
+      changed_when: false
+
     - name: Enable the Rust controller after successful startup
       ansible.builtin.systemd_service:
         name: cm4-fan-controller.service
