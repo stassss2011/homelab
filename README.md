@@ -55,28 +55,31 @@ ansible-playbook -i 1_rpi_setup/ansible/inventory/lab.yml \
   1_rpi_setup/ansible/infrastructure.yml
 ```
 
-The lab inventory selects the VM's LAN interface and the `lab.home.olenitut.pp.ua`
-domain. Ansible applies the same roles with Pi-specific values in the future Pi
-inventory. Pi-hole serves DNS on TCP and UDP port 53. Traefik serves HTTP on port
-80 and routes by hostname. To test both from the Mac, use the VM's `lab0` IP.
+The lab inventory selects the VM's LAN interface and the `olenitut.pp.ua`
+domain. Ansible uses the same service names with the Pi's LAN address when
+deployed there. Pi-hole serves DNS on TCP and UDP port 53. Traefik serves HTTP
+on port 80 and routes by hostname. To test both from the Mac, set `lab_ip` to
+the VM's `lab0` IP.
 
 ```sh
-dig @VM_IP dockhand.lab.home.olenitut.pp.ua +short
-dig @VM_IP pihole.lab.home.olenitut.pp.ua +short
-curl -I --resolve dockhand.lab.home.olenitut.pp.ua:80:VM_IP http://dockhand.lab.home.olenitut.pp.ua/
-curl -I --resolve pihole.lab.home.olenitut.pp.ua:80:VM_IP http://pihole.lab.home.olenitut.pp.ua/admin/
+lab_ip=$(limactl shell homelab-lab ip -o -4 address show dev lab0 | awk '{split($4, a, "/"); print a[1]}')
+dig "@$lab_ip" dockhand.olenitut.pp.ua +short
+dig "@$lab_ip" pihole.olenitut.pp.ua +short
+curl -I --resolve "dockhand.olenitut.pp.ua:80:$lab_ip" http://dockhand.olenitut.pp.ua/
+curl -I --resolve "pihole.olenitut.pp.ua:80:$lab_ip" http://pihole.olenitut.pp.ua/admin/
 ```
 
-For regular browser access by hostname, point the Mac's resolver for
-`lab.home.olenitut.pp.ua` to the VM's LAN IP. Pi-hole leaves DHCP with the router.
+For regular browser access by hostname, resolve these names through the VM's
+Pi-hole. Pi-hole leaves DHCP with the router.
 You can also preview the lab in a separate Chrome profile with a hostname
 mapping scoped to that browser:
 
 ```sh
 open -na 'Google Chrome' --args \
-  --user-data-dir="$HOME/.lima/homelab-lab/chrome-preview" \
-  --host-resolver-rules='MAP *.lab.home.olenitut.pp.ua VM_IP' \
-  http://dockhand.lab.home.olenitut.pp.ua/ http://pihole.lab.home.olenitut.pp.ua/admin/
+  --user-data-dir="$HOME/.lima/homelab-lab/chrome-preview-direct" \
+  --no-first-run --no-default-browser-check \
+  --host-resolver-rules="MAP dockhand.olenitut.pp.ua $lab_ip,MAP pihole.olenitut.pp.ua $lab_ip" \
+  http://dockhand.olenitut.pp.ua/ http://pihole.olenitut.pp.ua/admin/
 ```
 
 The lab's existing SSH tunnel also gives you direct Dockhand access at
