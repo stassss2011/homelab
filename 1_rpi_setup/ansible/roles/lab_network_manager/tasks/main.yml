@@ -1,0 +1,100 @@
+---
+- name: Check the dedicated interfaces for the lab network test
+  ansible.builtin.assert:
+    that:
+      - homelab_lab_management_interface in ansible_facts.interfaces
+      - homelab_lab_fallback_interface in ansible_facts.interfaces
+      - ([homelab_lab_management_interface, homelab_lab_fallback_interface, homelab_bridge_port] | unique | length) == 3
+
+- name: Create the NetworkManager drop-in directory
+  ansible.builtin.file:
+    path: /etc/NetworkManager/conf.d
+    state: directory
+    mode: '0755'
+
+- name: Keep the separate management link under networkd
+  ansible.builtin.copy:
+    dest: /etc/NetworkManager/conf.d/90-homelab-lab.conf
+    mode: '0644'
+    content: |
+      [main]
+      no-auto-default=*
+
+      [keyfile]
+      unmanaged-devices=interface-name:{{ homelab_lab_management_interface }}
+
+- name: Keep the lab management link reachable without using its default route
+  ansible.builtin.copy:
+    dest: /etc/netplan/90-homelab-lab-management.yaml
+    mode: '0600'
+    content: |
+      network:
+        version: 2
+        ethernets:
+          {{ homelab_lab_management_interface }}:
+            dhcp4-overrides:
+              route-metric: 2000
+  register: lab_management_netplan
+
+- name: Apply the lab management route metric
+  ansible.builtin.command: netplan apply
+  when: lab_management_netplan.changed
+
+- name: Install the pinned NetworkManager package in the lab
+  ansible.builtin.apt:
+    name: network-manager=1.52.1-1
+    state: present
+    cache_valid_time: 3600
+    install_recommends: false
+
+- name: Leave the two test links to NetworkManager
+  ansible.builtin.copy:
+    dest: "/etc/systemd/network/05-homelab-{{ item }}.network"
+    mode: '0644'
+    content: |
+      [Match]
+      Name={{ item }}
+
+      [Link]
+      Unmanaged=yes
+  loop:
+    - "{{ homelab_bridge_port }}"
+    - "{{ homelab_lab_fallback_interface }}"
+  register: lab_networkd_profiles
+
+- name: Release the networkd leases on the two test links
+  ansible.builtin.command:
+    argv:
+      - networkctl
+      - down
+      - "{{ homelab_bridge_port }}"
+      - "{{ homelab_lab_fallback_interface }}"
+  when: lab_networkd_profiles.changed
+
+- name: Reload networkd after reserving the test links for NetworkManager
+  ansible.builtin.command: networkctl reload
+  when: lab_networkd_profiles.changed
+
+- name: Create the initial fallback profile for the lab's second Ethernet link
+  ansible.builtin.copy:
+    dest: /etc/NetworkManager/system-connections/homelab-fallback-check.nmconnection
+    mode: '0600'
+    force: false
+    content: |
+      [connection]
+      id={{ homelab_fallback_profile }}
+      uuid={{ homelab_fallback_profile | to_uuid }}
+      type=ethernet
+      interface-name={{ homelab_lab_fallback_interface }}
+      autoconnect=true
+
+      [ipv4]
+      method=auto
+
+      [ipv6]
+      method=auto
+  register: lab_fallback_keyfile
+
+- name: Load the fallback test profile
+  ansible.builtin.command: nmcli connection load /etc/NetworkManager/system-connections/homelab-fallback-check.nmconnection
+  when: lab_fallback_keyfile.changed

@@ -1,0 +1,15 @@
+[connection]
+id={{ network_bridge_port_profile }}
+uuid={{ network_bridge_port_profile | to_uuid }}
+type=ethernet
+interface-name={{ homelab_bridge_port }}
+controller={{ network_bridge_profile | to_uuid }}
+port-type=bridge
+autoconnect=true
+autoconnect-priority=999
+
+[ipv4]
+method=disabled
+
+[ipv6]
+method=disabled

@@ -1,0 +1,20 @@
+[connection]
+id={{ network_bridge_profile }}
+uuid={{ network_bridge_profile | to_uuid }}
+type=bridge
+interface-name={{ homelab_bridge_interface }}
+autoconnect=true
+autoconnect-ports=1
+
+[bridge]
+mac-address={{ ansible_facts[homelab_bridge_port].macaddress }}
+stp=false
+
+[ipv4]
+method=auto
+dhcp-client-id=mac
+route-metric={{ homelab_wired_route_metric }}
+
+[ipv6]
+method=auto
+route-metric={{ homelab_wired_route_metric }}

@@ -1,0 +1,136 @@
+---
+- name: Ensure NetworkManager is running
+  ansible.builtin.systemd_service:
+    name: NetworkManager.service
+    enabled: true
+    state: started
+
+- name: Set up the fallback connection before moving the wired address
+  when: homelab_fallback_profile is defined
+  block:
+    - name: Read the fallback profile's autoconnect and route preferences
+      ansible.builtin.command:
+        argv:
+          - nmcli
+          - --get-values
+          - connection.autoconnect,ipv4.route-metric,ipv6.route-metric
+          - connection
+          - show
+          - id
+          - "{{ homelab_fallback_profile }}"
+      environment:
+        LC_ALL: C
+      register: network_bridge_fallback_preferences
+      changed_when: false
+      check_mode: false
+
+    - name: Keep the fallback connected with a higher route metric
+      vars:
+        fallback_metric: "{{ homelab_fallback_route_metric | string }}"
+      ansible.builtin.command:
+        argv:
+          - nmcli
+          - connection
+          - modify
+          - id
+          - "{{ homelab_fallback_profile }}"
+          - connection.autoconnect
+          - 'yes'
+          - ipv4.route-metric
+          - "{{ fallback_metric }}"
+          - ipv6.route-metric
+          - "{{ fallback_metric }}"
+      when: network_bridge_fallback_preferences.stdout_lines != ['yes', fallback_metric, fallback_metric]
+      register: network_bridge_fallback_update
+
+    - name: List active NetworkManager profiles
+      ansible.builtin.command: nmcli --escape no --get-values NAME connection show --active
+      register: network_bridge_active_profiles
+      changed_when: false
+      check_mode: false
+
+    - name: Activate the fallback connection
+      ansible.builtin.command:
+        argv:
+          - nmcli
+          - --wait
+          - '45'
+          - connection
+          - up
+          - id
+          - "{{ homelab_fallback_profile }}"
+      when: >-
+        network_bridge_fallback_update.changed or
+        homelab_fallback_profile not in network_bridge_active_profiles.stdout_lines
+
+- name: Set up the wired NetworkManager profiles
+  vars:
+    network_bridge_profile: "homelab-{{ homelab_bridge_interface }}"
+    network_bridge_port_profile: "{{ network_bridge_profile }}-wired"
+  block:
+    - name: Read the active profile on the wired interface
+      ansible.builtin.command:
+        argv:
+          - nmcli
+          - --get-values
+          - GENERAL.CONNECTION
+          - device
+          - show
+          - "{{ homelab_bridge_port }}"
+      register: network_bridge_active_port
+      changed_when: false
+      check_mode: false
+
+    - name: Write the bridge and Ethernet port profiles
+      ansible.builtin.template:
+        src: "{{ item.template }}.nmconnection.j2"
+        dest: "/etc/NetworkManager/system-connections/{{ item.profile }}.nmconnection"
+        owner: root
+        group: root
+        mode: '0600'
+      loop:
+        - template: wired-bridge
+          profile: "{{ network_bridge_profile }}"
+        - template: wired-port
+          profile: "{{ network_bridge_port_profile }}"
+      register: network_bridge_keyfiles
+
+    - name: Load and activate the wired bridge
+      when: network_bridge_keyfiles.changed or network_bridge_active_port.stdout != network_bridge_port_profile
+      block:
+        - name: Load both wired profiles
+          ansible.builtin.command:
+            argv:
+              - nmcli
+              - connection
+              - load
+              - "/etc/NetworkManager/system-connections/{{ network_bridge_profile }}.nmconnection"
+              - "/etc/NetworkManager/system-connections/{{ network_bridge_port_profile }}.nmconnection"
+
+        - name: Activate the bridge and its Ethernet port
+          ansible.builtin.command:
+            argv:
+              - nmcli
+              - --wait
+              - '45'
+              - connection
+              - up
+              - id
+              - "{{ network_bridge_profile }}"
+
+- name: Wait for the wired IPv4 lease on the bridge
+  ansible.builtin.command:
+    argv:
+      - ip
+      - -brief
+      - -4
+      - address
+      - show
+      - dev
+      - "{{ homelab_bridge_interface }}"
+  register: network_bridge_address
+  changed_when: false
+  until: network_bridge_address.rc == 0 and '/' in network_bridge_address.stdout
+  retries: 15
+  delay: 2
+  when: not ansible_check_mode

@@ -1,0 +1,18 @@
+---
+- name: Configure the homelab wired bridge and fallback connection
+  hosts: network_hosts
+  become: true
+  pre_tasks:
+    - name: Check the host OS and wired interface
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.os_family == 'Debian'
+          - ansible_facts.distribution_release == 'trixie'
+          - homelab_bridge_port is defined
+          - homelab_bridge_port in ansible_facts.interfaces
+          - homelab_bridge_port != homelab_bridge_interface
+        fail_msg: Set the wired bridge port for a Trixie-based host in inventory.
+  roles:
+    - role: lab_network_manager
+      when: homelab_lab_management_interface is defined
+    - network_bridge

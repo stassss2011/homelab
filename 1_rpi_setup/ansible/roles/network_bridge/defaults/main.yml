@@ -1,0 +1,4 @@
+---
+homelab_bridge_interface: br0
+homelab_wired_route_metric: 100
+homelab_fallback_route_metric: 600
