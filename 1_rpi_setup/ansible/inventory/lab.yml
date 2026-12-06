@@ -6,3 +6,4 @@ container_hosts:
       ansible_ssh_common_args: "-F {{ lookup('ansible.builtin.env', 'HOME') }}/.lima/homelab-lab/ssh.config"
       homelab_lan_interface: lab0
       homelab_service_domain: olenitut.pp.ua
+      homelab_acme_environment: disabled

@@ -8,6 +8,11 @@ services:
       traefik.http.routers.dockhand.rule: 'Host(`dockhand.{{ homelab_service_domain }}`)'
       traefik.http.routers.dockhand.entrypoints: web
       traefik.http.services.dockhand.loadbalancer.server.port: '3000'
+{% if homelab_https_enabled %}
+      traefik.http.routers.dockhand-https.rule: 'Host(`dockhand.{{ homelab_service_domain }}`)'
+      traefik.http.routers.dockhand-https.entrypoints: websecure
+      traefik.http.routers.dockhand-https.service: dockhand
+{% endif %}
     environment:
       TZ: {{ homelab_timezone | to_json }}
       DATA_DIR: {{ (dockhand_directory ~ '/data') | to_json }}

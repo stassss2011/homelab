@@ -15,6 +15,26 @@
   no_log: true
   register: edge_services_pihole_secret
 
+- name: Create private storage for ACME accounts and keys
+  ansible.builtin.file:
+    path: "{{ edge_services_directory }}/acme"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+  when: homelab_https_enabled
+
+- name: Write the Cloudflare DNS token as a Compose secret
+  ansible.builtin.copy:
+    dest: "{{ edge_services_directory }}/cloudflare-dns-token"
+    content: "{{ edge_services_cloudflare_token }}\n"
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true
+  register: edge_services_cloudflare_secret
+  when: homelab_https_enabled
+
 - name: Render the Traefik and Pi-hole Compose project
   ansible.builtin.template:
     src: compose.yaml.j2
@@ -26,23 +46,51 @@
     project_src: "{{ edge_services_directory }}"
     state: present
     pull: missing
-    recreate: "{{ 'always' if (docker_engine_install.changed or edge_services_pihole_secret.changed) else 'auto' }}"
+    recreate: >-
+      {{ 'always' if (docker_engine_install.changed or edge_services_pihole_secret.changed or
+                      edge_services_cloudflare_secret.changed) else 'auto' }}
     wait: true
     wait_timeout: 120
 
-- name: Wait for both dashboards to respond through Traefik
+- name: Wait for HTTP routing or the production HTTPS redirect
+  vars:
+    edge_services_http_statuses: "{{ [301, 308] if homelab_acme_environment == 'production' else [200] }}"
   ansible.builtin.uri:
     url: "http://{{ homelab_lan_ipv4 }}{{ item.path }}"
     headers:
       Host: "{{ item.service }}.{{ homelab_service_domain }}"
     use_proxy: false
-  loop:
-    - service: dockhand
-      path: /login
-    - service: pihole
-      path: /admin/login
+    follow_redirects: none
+    status_code: "{{ edge_services_http_statuses }}"
+  loop: "{{ edge_services_dashboard_routes }}"
   register: edge_services_http_probe
-  until: edge_services_http_probe.status == 200
+  until: edge_services_http_probe.status in edge_services_http_statuses
   retries: 12
   delay: 2
   when: not ansible_check_mode
+
+- name: Wait for browser-trusted HTTPS on both dashboards
+  vars:
+    edge_services_probe_hostname: "{{ item.service }}.{{ homelab_service_domain }}"
+  ansible.builtin.command:
+    argv:
+      - curl
+      - --fail
+      - --silent
+      - --show-error
+      - --max-time
+      - '8'
+      - --output
+      - /dev/null
+      - --noproxy
+      - '*'
+      - --resolve
+      - "{{ edge_services_probe_hostname }}:443:{{ homelab_lan_ipv4 }}"
+      - "https://{{ edge_services_probe_hostname }}{{ item.path }}"
+  loop: "{{ edge_services_dashboard_routes }}"
+  register: edge_services_https_probe
+  changed_when: false
+  until: edge_services_https_probe.rc == 0
+  retries: 24
+  delay: 5
+  when: homelab_acme_environment == 'production' and not ansible_check_mode

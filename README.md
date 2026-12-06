@@ -89,3 +89,20 @@ The lab's existing SSH tunnel also gives you direct Dockhand access at
 ssh -F "$HOME/.lima/homelab-lab/ssh.config" -S none -N \
   -o ExitOnForwardFailure=yes -L 127.0.0.1:13000:127.0.0.1:3000 lima-homelab-lab
 ```
+
+### Enable trusted HTTPS
+
+Add `ACME_EMAIL` and `CF_DNS_API_TOKEN` to the local `.env`. The token needs
+Zone Read and DNS Edit for the `olenitut.pp.ua` zone. Ansible passes it to
+Traefik as a Compose secret. Traefik requests `*.olenitut.pp.ua` through the
+DNS-01 challenge, and Pi-hole continues to resolve the dashboards privately.
+
+Set `homelab_acme_environment` in the lab inventory to `staging` and apply that
+commit. Staging keeps the HTTP dashboards available and stores its test
+certificate separately. Check the staging issuer and wildcard over HTTPS
+before committing `production` in the inventory. The production apply enables
+HTTP redirects and verifies trusted HTTPS for both dashboards.
+
+Traefik keeps its ACME account and certificate keys in the private `acme`
+directory under `/opt/homelab-edge`. Keep that directory with the service's
+encrypted backups when configuring recovery.

@@ -28,6 +28,20 @@
           - dockhand_admin_password | length >= 8
           - pihole_admin_password | length >= 8
         fail_msg: Export DOCKHAND_ADMIN_USER, DOCKHAND_ADMIN_PASSWORD, and PIHOLE_ADMIN_PASSWORD before running this playbook.
+
+    - name: Check the selected ACME environment
+      ansible.builtin.assert:
+        that:
+          - homelab_acme_environment in ['disabled', 'staging', 'production']
+        fail_msg: Select disabled, staging, or production for homelab_acme_environment.
+
+    - name: Check the Cloudflare and ACME credentials when HTTPS is enabled
+      ansible.builtin.assert:
+        that:
+          - edge_services_cloudflare_token | trim | length > 0
+          - "'@' in edge_services_acme_email"
+        fail_msg: Export CF_DNS_API_TOKEN and ACME_EMAIL before enabling HTTPS.
+      when: homelab_https_enabled
   roles:
     - regional_settings
     - docker_engine

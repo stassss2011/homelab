@@ -8,12 +8,36 @@ services:
       - --entrypoints.web.address=:80
       - --providers.docker.exposedbydefault=false
       - --providers.docker.network={{ homelab_proxy_network }}
+{% if homelab_https_enabled %}
+      - --entrypoints.websecure.address=:443
+      - --entrypoints.websecure.http.tls.certresolver=letsencrypt
+      - '--entrypoints.websecure.http.tls.domains[0].main=*.{{ homelab_service_domain }}'
+      - {{ ('--certificatesresolvers.letsencrypt.acme.email=' ~ edge_services_acme_email) | to_json }}
+      - --certificatesresolvers.letsencrypt.acme.storage=/acme/{{ homelab_acme_environment }}.json
+      - --certificatesresolvers.letsencrypt.acme.dnschallenge.provider=cloudflare
+{% if homelab_acme_environment == 'staging' %}
+      - --certificatesresolvers.letsencrypt.acme.caserver=https://acme-staging-v02.api.letsencrypt.org/directory
+{% else %}
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+{% endif %}
+{% endif %}
     environment:
       TZ: {{ homelab_timezone | to_json }}
+{% if homelab_https_enabled %}
+      CF_DNS_API_TOKEN_FILE: /run/secrets/cloudflare_dns_token
+{% endif %}
     ports:
       - '{{ homelab_lan_ipv4 }}:80:80/tcp'
+{% if homelab_https_enabled %}
+      - '{{ homelab_lan_ipv4 }}:443:443/tcp'
+    secrets:
+      - cloudflare_dns_token
+{% endif %}
     volumes:
       - '/var/run/docker.sock:/var/run/docker.sock:ro'
+{% if homelab_https_enabled %}
+      - './acme:/acme'
+{% endif %}
     networks:
       - proxy
 
@@ -26,6 +50,11 @@ services:
       traefik.http.routers.pihole.rule: 'Host(`pihole.{{ homelab_service_domain }}`)'
       traefik.http.routers.pihole.entrypoints: web
       traefik.http.services.pihole.loadbalancer.server.port: '80'
+{% if homelab_https_enabled %}
+      traefik.http.routers.pihole-https.rule: 'Host(`pihole.{{ homelab_service_domain }}`)'
+      traefik.http.routers.pihole-https.entrypoints: websecure
+      traefik.http.routers.pihole-https.service: pihole
+{% endif %}
     environment:
       TZ: {{ homelab_timezone | to_json }}
       WEBPASSWORD_FILE: pihole_webpasswd
@@ -54,3 +83,7 @@ networks:
 secrets:
   pihole_webpasswd:
     file: ./pihole-password
+{% if homelab_https_enabled %}
+  cloudflare_dns_token:
+    file: ./cloudflare-dns-token
+{% endif %}
