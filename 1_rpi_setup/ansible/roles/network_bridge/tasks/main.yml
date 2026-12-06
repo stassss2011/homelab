@@ -5,6 +5,14 @@
     enabled: true
     state: started
 
+- name: Persist the bridge policy for link-down routes
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/70-homelab-bridge.conf
+    mode: '0644'
+    content: |
+      net.ipv4.conf.{{ homelab_bridge_interface }}.ignore_routes_with_linkdown = 1
+      net.ipv6.conf.{{ homelab_bridge_interface }}.ignore_routes_with_linkdown = 1
+
 - name: Set up the fallback connection before moving the wired address
   when: homelab_fallback_profile is defined
   block:
@@ -134,3 +142,18 @@
   retries: 15
   delay: 2
   when: not ansible_check_mode
+
+- name: Read the live link-down route policy for the bridge
+  ansible.builtin.command:
+    argv:
+      - /usr/sbin/sysctl
+      - -n
+      - "net.ipv4.conf.{{ homelab_bridge_interface }}.ignore_routes_with_linkdown"
+      - "net.ipv6.conf.{{ homelab_bridge_interface }}.ignore_routes_with_linkdown"
+  register: network_bridge_linkdown_policy
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Ignore the bridge routes when the wired port loses carrier
+  ansible.builtin.command: /usr/sbin/sysctl -p /etc/sysctl.d/70-homelab-bridge.conf
+  when: not ansible_check_mode and network_bridge_linkdown_policy.stdout_lines != ['1', '1']

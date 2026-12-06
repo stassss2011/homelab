@@ -108,3 +108,22 @@ the final inventory.
 Traefik keeps its ACME account and certificate keys in the private `acme`
 directory under `/opt/homelab-edge`. Keep that directory with the service's
 encrypted backups when configuring recovery.
+
+### Test the wired bridge and fallback
+
+Use a separate VM to test NetworkManager with a wired link, a virtual fallback
+link, and a management connection for SSH.
+
+```sh
+limactl start --tty=false --name homelab-network-check 1_rpi_setup/lab/lima.yaml \
+  --set '.networks += [{"vzNAT": true, "interface": "fallback0"}]'
+ansible-playbook -i 1_rpi_setup/ansible/inventory/bridge-lab.yml \
+  1_rpi_setup/ansible/network.yml
+limactl shell homelab-network-check ip -4 route show default
+```
+
+The shared bridge role keeps the wired MAC on `br0`. Ethernet uses route
+metric 100 and the connected fallback uses 600. The kernel skips the bridge's
+routes when its wired port loses carrier. On the CM4, select the Wi-Fi profile
+created during OS setup as `homelab_fallback_profile`, and verify the router's
+DHCP reservation and Wi-Fi SSH with a physical cable-unplug test.
