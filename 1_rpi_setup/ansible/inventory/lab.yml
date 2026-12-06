@@ -7,4 +7,4 @@ container_hosts:
       homelab_lan_interface: lab0
       homelab_service_domain: olenitut.pp.ua
       homelab_acme_environment: production
-      homelab_https_redirect: false
+      homelab_https_redirect: true
