@@ -23,7 +23,7 @@
       [keyfile]
       unmanaged-devices=interface-name:{{ homelab_lab_management_interface }}
 
-- name: Keep the lab management link reachable without using its default route
+- name: Keep networkd focused on the lab management link at boot
   ansible.builtin.copy:
     dest: /etc/netplan/90-homelab-lab-management.yaml
     mode: '0600'
@@ -34,9 +34,13 @@
           {{ homelab_lab_management_interface }}:
             dhcp4-overrides:
               route-metric: 2000
+          {{ homelab_bridge_port }}:
+            optional: true
+          {{ homelab_lab_fallback_interface }}:
+            optional: true
   register: lab_management_netplan
 
-- name: Apply the lab management route metric
+- name: Apply the lab management route and boot settings
   ansible.builtin.command: netplan apply
   when: lab_management_netplan.changed
 
