@@ -1,6 +1,7 @@
 vmType: vz
 arch: aarch64
 plain: true
+timezone: Europe/Kyiv
 
 images:
   - location: https://cloud.debian.org/images/cloud/trixie/20261130-2678/debian-13-genericcloud-arm64-20261130-2678.qcow2

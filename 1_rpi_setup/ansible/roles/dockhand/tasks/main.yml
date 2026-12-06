@@ -82,10 +82,11 @@
       register: dockhand_session
       no_log: true
 
-    - name: Ensure the local Docker environment is registered
+    - name: Set up the local Docker environment and Dockhand preferences
       vars:
         dockhand_headers:
           Cookie: "{{ dockhand_session.cookies_string }}"
+        dockhand_local_environments: "{{ dockhand_environments.json | selectattr('connectionType', 'equalto', 'socket') | list }}"
       no_log: true
       block:
         - name: List Dockhand environments
@@ -102,7 +103,52 @@
             body:
               name: Local
               connectionType: socket
-          when: dockhand_environments.json | selectattr('connectionType', 'equalto', 'socket') | list | length == 0
+          when: dockhand_local_environments | length == 0
+          register: dockhand_local_created
+          changed_when: true
+
+        - name: Read the Dockhand default timezone
+          ansible.builtin.uri:
+            url: "{{ dockhand_api }}/settings/general"
+            headers: "{{ dockhand_headers }}"
+          register: dockhand_general_settings
+
+        - name: Set the Dockhand display and system schedule timezone
+          ansible.builtin.uri:
+            url: "{{ dockhand_api }}/settings/general"
+            method: POST
+            headers: "{{ dockhand_headers }}"
+            body:
+              defaultTimezone: "{{ homelab_timezone }}"
+          when: dockhand_general_settings.json.defaultTimezone != homelab_timezone
+          changed_when: true
+
+        - name: Set the timezone for local Docker schedules
+          ansible.builtin.uri:
+            url: "{{ dockhand_api }}/environments/{{ item.id }}/timezone"
+            method: POST
+            headers: "{{ dockhand_headers }}"
+            body:
+              timezone: "{{ homelab_timezone }}"
+          loop: "{{ [dockhand_local_created.json] if dockhand_local_created is changed else dockhand_local_environments }}"
+          # Dockhand normalizes Europe/Kyiv to the legacy name supported by its ICU build.
+          when: (item.timezone | default('UTC') | replace('Europe/Kiev', 'Europe/Kyiv')) != homelab_timezone
+          changed_when: true
+
+        - name: Read the managed Dockhand admin's interface language
+          ansible.builtin.uri:
+            url: "{{ dockhand_api }}/preferences/language"
+            headers: "{{ dockhand_headers }}"
+          register: dockhand_language
+
+        - name: Set the managed Dockhand admin's interface language
+          ansible.builtin.uri:
+            url: "{{ dockhand_api }}/preferences/language"
+            method: PUT
+            headers: "{{ dockhand_headers }}"
+            body:
+              language: "{{ homelab_language }}"
+          when: dockhand_language.json.language != homelab_language
           changed_when: true
 
       always:

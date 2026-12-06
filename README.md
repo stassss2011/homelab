@@ -35,6 +35,10 @@ test them here with lab addresses and credentials before targeting the CM4.
 Run the fan playbook on the CM4, where it can access the fan controller and
 temperature sensors.
 
+Use English and the `Europe/Kyiv` timezone for the host, service interfaces, and
+schedules wherever each service supports them. The infrastructure playbook
+applies these defaults to the host and the managed Dockhand account.
+
 ### Apply the lab infrastructure
 
 From the repo root, put `DOCKHAND_ADMIN_USER` and `DOCKHAND_ADMIN_PASSWORD` in

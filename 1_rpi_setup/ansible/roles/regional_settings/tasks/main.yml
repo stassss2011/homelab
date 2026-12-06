@@ -1,0 +1,33 @@
+---
+- name: Set the system timezone
+  ansible.builtin.file:
+    src: "/usr/share/zoneinfo/{{ homelab_timezone }}"
+    path: /etc/localtime
+    state: link
+    force: true
+
+- name: Enable the system's UTF-8 locale
+  ansible.builtin.lineinfile:
+    path: /etc/locale.gen
+    regexp: '^\s*#?\s*{{ homelab_locale | regex_escape }}\s+UTF-8\s*$'
+    line: "{{ homelab_locale }} UTF-8"
+
+- name: List generated system locales
+  ansible.builtin.command: locale -a
+  register: regional_settings_locales
+  changed_when: false
+  check_mode: false
+
+- name: Generate the configured locale if missing
+  ansible.builtin.command: locale-gen
+  when: >-
+    (homelab_locale | lower | replace('-', '')) not in
+    (regional_settings_locales.stdout_lines | map('lower') | list)
+
+- name: Set the system language defaults
+  ansible.builtin.copy:
+    dest: /etc/locale.conf
+    mode: '0644'
+    content: |
+      LANG={{ homelab_locale }}
+      LANGUAGE={{ homelab_language }}

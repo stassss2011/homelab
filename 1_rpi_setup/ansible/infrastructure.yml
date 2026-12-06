@@ -18,5 +18,6 @@
           - dockhand_admin_password | length >= 8
         fail_msg: Export DOCKHAND_ADMIN_USER and DOCKHAND_ADMIN_PASSWORD before running this playbook.
   roles:
+    - regional_settings
     - docker_engine
     - dockhand
