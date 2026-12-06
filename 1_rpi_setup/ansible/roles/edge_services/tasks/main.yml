@@ -29,3 +29,20 @@
     recreate: "{{ 'always' if (docker_engine_install.changed or edge_services_pihole_secret.changed) else 'auto' }}"
     wait: true
     wait_timeout: 120
+
+- name: Wait for both dashboards to respond through Traefik
+  ansible.builtin.uri:
+    url: "http://{{ homelab_lan_ipv4 }}{{ item.path }}"
+    headers:
+      Host: "{{ item.service }}.{{ homelab_service_domain }}"
+    use_proxy: false
+  loop:
+    - service: dockhand
+      path: /login
+    - service: pihole
+      path: /admin/login
+  register: edge_services_http_probe
+  until: edge_services_http_probe.status == 200
+  retries: 12
+  delay: 2
+  when: not ansible_check_mode

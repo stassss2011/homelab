@@ -69,6 +69,16 @@ curl -I --resolve pihole.lab.home.olenitut.pp.ua:80:VM_IP http://pihole.lab.home
 
 For regular browser access by hostname, point the Mac's resolver for
 `lab.home.olenitut.pp.ua` to the VM's LAN IP. Pi-hole leaves DHCP with the router.
+You can also preview the lab in a separate Chrome profile with a hostname
+mapping scoped to that browser:
+
+```sh
+open -na 'Google Chrome' --args \
+  --user-data-dir="$HOME/.lima/homelab-lab/chrome-preview" \
+  --host-resolver-rules='MAP *.lab.home.olenitut.pp.ua VM_IP' \
+  http://dockhand.lab.home.olenitut.pp.ua/ http://pihole.lab.home.olenitut.pp.ua/admin/
+```
+
 The lab's existing SSH tunnel also gives you direct Dockhand access at
 <http://127.0.0.1:13000>:
 
