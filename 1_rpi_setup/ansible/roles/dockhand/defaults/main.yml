@@ -1,0 +1,5 @@
+---
+dockhand_image: fnsys/dockhand:v1.0.60@sha256:b8aed678af7563680d561db297fe513857c9adc263cc39e373c3434f0d1532e2
+dockhand_directory: /opt/dockhand
+dockhand_admin_user: "{{ lookup('ansible.builtin.env', 'DOCKHAND_ADMIN_USER') }}"
+dockhand_admin_password: "{{ lookup('ansible.builtin.env', 'DOCKHAND_ADMIN_PASSWORD') }}"

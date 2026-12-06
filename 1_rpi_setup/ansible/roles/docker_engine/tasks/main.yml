@@ -1,0 +1,47 @@
+---
+- name: Create the APT keyring directory
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: '0755'
+
+- name: Install Docker's APT signing key
+  ansible.builtin.get_url:
+    url: https://download.docker.com/linux/debian/gpg
+    dest: /etc/apt/keyrings/docker.asc
+    checksum: sha256:1500c1f56fa9e26b9b8f42452a553675796ade0807cdce11975eb98170b3a570
+    mode: '0644'
+  register: docker_engine_keyring
+
+- name: Configure Docker's Trixie ARM64 repository
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/docker.sources
+    mode: '0644'
+    content: |
+      Types: deb
+      URIs: https://download.docker.com/linux/debian
+      Suites: trixie
+      Components: stable
+      Architectures: arm64
+      Signed-By: /etc/apt/keyrings/docker.asc
+  register: docker_engine_repository
+
+- name: Refresh APT metadata after configuring the repository
+  ansible.builtin.apt:
+    update_cache: true
+  when: docker_engine_repository.changed or docker_engine_keyring.changed
+
+- name: Install pinned Docker Engine and Compose packages
+  ansible.builtin.apt:
+    name: "{{ docker_engine_packages }}"
+    state: present
+    cache_valid_time: 3600
+    install_recommends: false
+    allow_downgrade: true
+  register: docker_engine_install
+
+- name: Enable and start Docker
+  ansible.builtin.systemd_service:
+    name: docker.service
+    enabled: true
+    state: started

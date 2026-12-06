@@ -1,0 +1,14 @@
+services:
+  dockhand:
+    image: {{ dockhand_image }}
+    restart: unless-stopped
+    labels:
+      dockhand.update: 'false'
+    environment:
+      DATA_DIR: {{ (dockhand_directory ~ '/data') | to_json }}
+      PGID: {{ (dockhand_docker_socket.stat.gid | string) | to_json }}
+    ports:
+      - '127.0.0.1:3000:3000'
+    volumes:
+      - '/var/run/docker.sock:/var/run/docker.sock'
+      - {{ (dockhand_directory ~ '/data:' ~ dockhand_directory ~ '/data') | to_json }}

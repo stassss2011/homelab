@@ -1,0 +1,22 @@
+---
+- name: Set up Docker and Dockhand
+  hosts: container_hosts
+  become: true
+  pre_tasks:
+    - name: Check the supported platform
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.os_family == 'Debian'
+          - ansible_facts.distribution_release == 'trixie'
+          - ansible_facts.architecture == 'aarch64'
+        fail_msg: This playbook requires a Trixie-based ARM64 host.
+
+    - name: Check the Dockhand credentials from the controller environment
+      ansible.builtin.assert:
+        that:
+          - dockhand_admin_user | trim | length > 0
+          - dockhand_admin_password | length >= 8
+        fail_msg: Export DOCKHAND_ADMIN_USER and DOCKHAND_ADMIN_PASSWORD before running this playbook.
+  roles:
+    - docker_engine
+    - dockhand
