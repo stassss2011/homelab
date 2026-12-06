@@ -12,7 +12,7 @@
     state: directory
     mode: '0755'
 
-- name: Keep the separate management link under networkd
+- name: Assign the lab test links to NetworkManager
   ansible.builtin.copy:
     dest: /etc/NetworkManager/conf.d/90-homelab-lab.conf
     mode: '0644'
@@ -22,6 +22,11 @@
 
       [keyfile]
       unmanaged-devices=interface-name:{{ homelab_lab_management_interface }}
+
+      [device-homelab-test-links]
+      match-device=interface-name:{{ homelab_bridge_port }},interface-name:{{ homelab_lab_fallback_interface }}
+      managed=1
+  register: lab_networkmanager_config
 
 - name: Keep networkd focused on the lab management link at boot
   ansible.builtin.copy:
@@ -78,6 +83,10 @@
 - name: Reload networkd after reserving the test links for NetworkManager
   ansible.builtin.command: networkctl reload
   when: lab_networkd_profiles.changed
+
+- name: Reload the lab NetworkManager device policy
+  ansible.builtin.command: nmcli general reload conf
+  when: lab_networkmanager_config.changed
 
 - name: Create the initial fallback profile for the lab's second Ethernet link
   ansible.builtin.copy:
