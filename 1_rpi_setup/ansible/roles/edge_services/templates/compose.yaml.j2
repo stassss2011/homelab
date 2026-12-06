@@ -17,7 +17,8 @@ services:
       - --certificatesresolvers.letsencrypt.acme.dnschallenge.provider=cloudflare
 {% if homelab_acme_environment == 'staging' %}
       - --certificatesresolvers.letsencrypt.acme.caserver=https://acme-staging-v02.api.letsencrypt.org/directory
-{% else %}
+{% endif %}
+{% if edge_services_redirect_http %}
       - --entrypoints.web.http.redirections.entrypoint.to=websecure
 {% endif %}
 {% endif %}

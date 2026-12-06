@@ -54,7 +54,7 @@
 
 - name: Wait for HTTP routing or the production HTTPS redirect
   vars:
-    edge_services_http_statuses: "{{ [301, 308] if homelab_acme_environment == 'production' else [200] }}"
+    edge_services_http_statuses: "{{ [301, 308] if edge_services_redirect_http else [200] }}"
   ansible.builtin.uri:
     url: "http://{{ homelab_lan_ipv4 }}{{ item.path }}"
     headers:

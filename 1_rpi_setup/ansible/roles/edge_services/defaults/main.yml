@@ -5,6 +5,8 @@ pihole_image: pihole/pihole:2026.11.0@sha256:66c798d79a95c2691f280329c3611dba174
 pihole_admin_password: "{{ lookup('ansible.builtin.env', 'PIHOLE_ADMIN_PASSWORD') }}"
 homelab_acme_environment: disabled
 homelab_https_enabled: "{{ homelab_acme_environment != 'disabled' }}"
+homelab_https_redirect: true
+edge_services_redirect_http: "{{ homelab_acme_environment == 'production' and homelab_https_redirect | bool }}"
 edge_services_cloudflare_token: "{{ lookup('ansible.builtin.env', 'CF_DNS_API_TOKEN') }}"
 edge_services_acme_email: "{{ lookup('ansible.builtin.env', 'ACME_EMAIL') }}"
 edge_services_dashboard_routes:

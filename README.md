@@ -100,8 +100,10 @@ DNS-01 challenge, and Pi-hole continues to resolve the dashboards privately.
 Set `homelab_acme_environment` in the lab inventory to `staging` and apply that
 commit. Staging keeps the HTTP dashboards available and stores its test
 certificate separately. Check the staging issuer and wildcard over HTTPS
-before committing `production` in the inventory. The production apply enables
-HTTP redirects and verifies trusted HTTPS for both dashboards.
+before committing `production` in the inventory. For the first production
+apply, set `homelab_https_redirect: false` to keep HTTP available while Ansible
+verifies trusted HTTPS for both dashboards. Then enable the redirect and apply
+the final inventory.
 
 Traefik keeps its ACME account and certificate keys in the private `acme`
 directory under `/opt/homelab-edge`. Keep that directory with the service's
