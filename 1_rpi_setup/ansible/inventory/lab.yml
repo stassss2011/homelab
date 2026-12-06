@@ -4,3 +4,5 @@ container_hosts:
     lima-homelab-lab:
       ansible_python_interpreter: /usr/bin/python3
       ansible_ssh_common_args: "-F {{ lookup('ansible.builtin.env', 'HOME') }}/.lima/homelab-lab/ssh.config"
+      homelab_lan_interface: lab0
+      homelab_service_domain: lab.home.olenitut.pp.ua

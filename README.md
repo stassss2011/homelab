@@ -41,10 +41,10 @@ applies these defaults to the host and the managed Dockhand account.
 
 ### Apply the lab infrastructure
 
-From the repo root, put `DOCKHAND_ADMIN_USER` and `DOCKHAND_ADMIN_PASSWORD` in
-the Git-ignored `.env` file. Use a lab-only password and set the file mode to
-`0600`. Keep the same values when reapplying to an existing lab; this setup uses
-them to create the first account and verify login on subsequent runs.
+From the repo root, put `DOCKHAND_ADMIN_USER`, `DOCKHAND_ADMIN_PASSWORD`, and
+`PIHOLE_ADMIN_PASSWORD` in the Git-ignored `.env` file. Use lab-only passwords
+and set the file mode to `0600`. Keep the Dockhand credentials the same when
+reapplying to an existing lab because Ansible uses them to verify login.
 
 ```sh
 ansible-galaxy collection install -r 1_rpi_setup/ansible/requirements.yml
@@ -55,7 +55,22 @@ ansible-playbook -i 1_rpi_setup/ansible/inventory/lab.yml \
   1_rpi_setup/ansible/infrastructure.yml
 ```
 
-Open Dockhand at <http://127.0.0.1:13000> while this SSH tunnel is running:
+The lab inventory selects the VM's LAN interface and the `lab.home.olenitut.pp.ua`
+domain. Ansible applies the same roles with Pi-specific values in the future Pi
+inventory. Pi-hole serves DNS on TCP and UDP port 53. Traefik serves HTTP on port
+80 and routes by hostname. To test both from the Mac, use the VM's `lab0` IP.
+
+```sh
+dig @VM_IP dockhand.lab.home.olenitut.pp.ua +short
+dig @VM_IP pihole.lab.home.olenitut.pp.ua +short
+curl -I --resolve dockhand.lab.home.olenitut.pp.ua:80:VM_IP http://dockhand.lab.home.olenitut.pp.ua/
+curl -I --resolve pihole.lab.home.olenitut.pp.ua:80:VM_IP http://pihole.lab.home.olenitut.pp.ua/admin/
+```
+
+For regular browser access by hostname, point the Mac's resolver for
+`lab.home.olenitut.pp.ua` to the VM's LAN IP. Pi-hole leaves DHCP with the router.
+The lab's existing SSH tunnel also gives you direct Dockhand access at
+<http://127.0.0.1:13000>:
 
 ```sh
 ssh -F "$HOME/.lima/homelab-lab/ssh.config" -S none -N \

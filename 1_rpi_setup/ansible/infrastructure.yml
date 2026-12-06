@@ -1,7 +1,9 @@
 ---
-- name: Set up Docker and Dockhand
+- name: Set up the container infrastructure
   hosts: container_hosts
   become: true
+  vars:
+    homelab_lan_ipv4: "{{ ansible_facts[homelab_lan_interface].ipv4.address }}"
   pre_tasks:
     - name: Check the supported platform
       ansible.builtin.assert:
@@ -11,13 +13,23 @@
           - ansible_facts.architecture == 'aarch64'
         fail_msg: This playbook requires a Trixie-based ARM64 host.
 
-    - name: Check the Dockhand credentials from the controller environment
+    - name: Check the service names and LAN address
+      ansible.builtin.assert:
+        that:
+          - homelab_service_domain is defined
+          - homelab_lan_interface is defined
+          - ansible_facts[homelab_lan_interface].ipv4.address is defined
+        fail_msg: Set the service domain and an IPv4 LAN interface in inventory.
+
+    - name: Check the service credentials from the controller environment
       ansible.builtin.assert:
         that:
           - dockhand_admin_user | trim | length > 0
           - dockhand_admin_password | length >= 8
-        fail_msg: Export DOCKHAND_ADMIN_USER and DOCKHAND_ADMIN_PASSWORD before running this playbook.
+          - pihole_admin_password | length >= 8
+        fail_msg: Export DOCKHAND_ADMIN_USER, DOCKHAND_ADMIN_PASSWORD, and PIHOLE_ADMIN_PASSWORD before running this playbook.
   roles:
     - regional_settings
     - docker_engine
     - dockhand
+    - edge_services

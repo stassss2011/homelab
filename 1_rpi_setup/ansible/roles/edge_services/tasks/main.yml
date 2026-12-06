@@ -1,0 +1,31 @@
+---
+- name: Create the Traefik and Pi-hole project directory
+  ansible.builtin.file:
+    path: "{{ edge_services_directory }}"
+    state: directory
+    mode: '0755'
+
+- name: Write the Pi-hole admin password as a Compose secret
+  ansible.builtin.copy:
+    dest: "{{ edge_services_directory }}/pihole-password"
+    content: "{{ pihole_admin_password }}\n"
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true
+  register: edge_services_pihole_secret
+
+- name: Render the Traefik and Pi-hole Compose project
+  ansible.builtin.template:
+    src: compose.yaml.j2
+    dest: "{{ edge_services_directory }}/compose.yaml"
+    mode: '0644'
+
+- name: Start Traefik and Pi-hole
+  community.docker.docker_compose_v2:
+    project_src: "{{ edge_services_directory }}"
+    state: present
+    pull: missing
+    recreate: "{{ 'always' if (docker_engine_install.changed or edge_services_pihole_secret.changed) else 'auto' }}"
+    wait: true
+    wait_timeout: 120

@@ -4,6 +4,10 @@ services:
     restart: unless-stopped
     labels:
       dockhand.update: 'false'
+      traefik.enable: 'true'
+      traefik.http.routers.dockhand.rule: 'Host(`dockhand.{{ homelab_service_domain }}`)'
+      traefik.http.routers.dockhand.entrypoints: web
+      traefik.http.services.dockhand.loadbalancer.server.port: '3000'
     environment:
       TZ: {{ homelab_timezone | to_json }}
       DATA_DIR: {{ (dockhand_directory ~ '/data') | to_json }}
@@ -13,3 +17,10 @@ services:
     volumes:
       - '/var/run/docker.sock:/var/run/docker.sock'
       - {{ (dockhand_directory ~ '/data:' ~ dockhand_directory ~ '/data') | to_json }}
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    name: {{ homelab_proxy_network | to_json }}
+    external: true

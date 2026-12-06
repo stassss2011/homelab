@@ -45,3 +45,8 @@
     name: docker.service
     enabled: true
     state: started
+
+- name: Create the shared network for Traefik routes
+  community.docker.docker_network:
+    name: "{{ homelab_proxy_network }}"
+    state: present
