@@ -7,7 +7,7 @@ services:
       RENOVATE_ONBOARDING: 'false'
       RENOVATE_REQUIRE_CONFIG: ignored
       RENOVATE_EXIT_CODE_FOR_ERRORS: 'true'
-      RENOVATE_BASE_BRANCH_PATTERNS: '["lab/rebuild"]'
+      RENOVATE_BASE_BRANCH_PATTERNS: '${RENOVATE_BASE_BRANCH_PATTERNS:-["lab/rebuild"]}'
       RENOVATE_CONFIG_FILE: /usr/src/app/homelab-policy.json
       RENOVATE_TOKEN: ${RENOVATE_TOKEN:?Set RENOVATE_TOKEN in the local .env file}
     volumes:

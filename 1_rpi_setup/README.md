@@ -17,6 +17,21 @@ Wi-Fi profile, and the `Europe/Kyiv` timezone before the first boot. Keep the
 existing SSD available for rollback. See the [lab rebuild](../README.md) for
 the shared Ansible playbooks.
 
+## Review the CM4 inventory
+
+The CM4 inventory assigns the new system to the bridge, container, and HAOS
+plays. Dockhand and the optional Renovate timer track `main`, so merge the
+reviewed rebuild there before applying the inventory. Home Assistant OS
+reuses the router's `192.168.0.10` reservation for `52:54:00:19:fb:1f`.
+The fresh guest serves HTTP on port 80 and Traefik publishes it over HTTPS.
+
+List the plays and their targets from the repository root before cutover.
+
+```sh
+ansible-playbook -i 1_rpi_setup/ansible/inventory/cm4.yml \
+  1_rpi_setup/ansible/site.yml --list-hosts
+```
+
 ## Original installation notes
 
 0. Enable boot from USB SSD via [instruction](.\boot_from_usb_ssd.md)

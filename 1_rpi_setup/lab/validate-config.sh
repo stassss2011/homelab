@@ -17,3 +17,6 @@ for playbook in ./*.yml; do
   esac
   ansible-playbook -i "$inventory" --syntax-check "$playbook"
 done
+
+printf '%s\n' 'Validating the site playbook with the CM4 inventory'
+ansible-playbook -i inventory/cm4.yml --syntax-check site.yml

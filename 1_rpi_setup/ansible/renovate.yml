@@ -45,7 +45,7 @@
             dest: "{{ renovate_directory }}/{{ item }}"
             owner: root
             group: root
-            mode: '0600'
+            mode: "{{ '0644' if item == 'renovate.json' else '0600' }}"
           loop:
             - renovate.json
             - stacks/renovate/compose.yaml
@@ -80,6 +80,7 @@
                 [Service]
                 Type=oneshot
                 Environment=RENOVATE_APP_CLIENT_ID={{ renovate_controller_client_id }}
+                Environment=RENOVATE_BASE_BRANCH={{ homelab_apps_branch | default('lab/rebuild') }}
                 Environment=RENOVATE_APP_KEY_FILE=%d/github-app.pem
                 LoadCredential=github-app.pem:{{ renovate_directory }}/github-app.pem
                 ExecStart=/usr/bin/python3 {{ renovate_directory }}/stacks/renovate/run-with-app.py
