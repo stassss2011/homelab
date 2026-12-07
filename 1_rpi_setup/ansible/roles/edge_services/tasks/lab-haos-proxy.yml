@@ -14,15 +14,23 @@
     mode: '0644'
     content: |
       [Unit]
+      DefaultDependencies=no
       Requires=docker.service
       After=docker.service
+      Before=shutdown.target
+      Conflicts=shutdown.target
 
       [Socket]
       ListenStream={{ edge_services_haos_lab_url | urlsplit('netloc') }}
 
       [Install]
-      WantedBy=sockets.target
+      WantedBy=multi-user.target
   register: edge_services_haos_socket
+
+- name: Remove the socket's old early-boot symlink
+  ansible.builtin.file:
+    path: /etc/systemd/system/sockets.target.wants/homelab-haos-proxy.socket
+    state: absent
 
 - name: Forward the private socket to the nested guest
   ansible.builtin.copy:
