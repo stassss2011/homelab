@@ -227,6 +227,10 @@ The setup service reads Jackett's instance key from its data volume, checks
 the connection, and preserves the other TorrServer search sources. Configure
 the indexers you want to use in Jackett.
 
+Keep TorrServer's admin route private. Its settings and Torznab download
+links can include the Jackett API key. A browser-facing catalog needs
+server-side filtering for those responses.
+
 With FFmpeg available on the Mac, run the lab smoke test from the repo root.
 It generates a short MP4 and temporarily seeds it on the lab's private Docker
 network. It checks the torrent hash, an exact HTTP 206 byte range, and the
