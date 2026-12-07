@@ -201,6 +201,20 @@ guest's Docker content store with
 Supervisor can then resume its normal update. The lab used this recovery for
 Supervisor 2026.12.0. [Related Docker issue](https://github.com/moby/moby/issues/53213)
 
+### Verify local Deye telemetry
+
+The disposable HAOS lab verified the community [Solarman integration](https://github.com/davidrapan/ha-solarman/tree/84982c5be1cda2c9642d87dd37e2bffd4aef6b83)
+with Home Assistant Core 2026.12.0. Select the logger's LAN address, the
+`TCP` transport, port `8899`, the `deye_hybrid.yaml` profile, and Modbus ID
+`1` for this single-phase inverter. Discovery uses UDP port `48899`.
+
+The integration can attempt to manage logger network settings over HTTP
+during discovery. The lab received 57 sensor values with only TCP `8899`
+and UDP `48899` allowed from HAOS to the logger. Apply any production
+restriction on the actual network path between the VM and the logger.
+
+### Check Git-managed updates
+
 Renovate checks Compose and the Ansible Docker image pins. The GitHub App must
 be installed for this repository to open update PRs. A published image update
 still needs review before merging. Reapply Ansible after changing host settings
