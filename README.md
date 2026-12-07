@@ -178,6 +178,11 @@ libvirt subnet because the VZ uplink does not lease an address to the nested
 guest. The HTTPS endpoint is `ha.olenitut.pp.ua` in both cases. Reapplying the
 playbook preserves the guest disk and its NVRAM.
 
+The image pin fixes the starting HAOS disk. During first boot, Supervisor
+installs Core from the active release channel and can update itself. The lab
+rebuild verified Core `2026.12.0`. Home Assistant provides a separate command
+to [install a specific Core version](https://www.home-assistant.io/common-tasks/os/#running-a-specific-version).
+
 For the HAOS lab owner and proxy test, load `HAOS_LAB_ADMIN_USER` and
 `HAOS_LAB_ADMIN_PASSWORD` from the local `.env`. Once HAOS finishes downloading
 Home Assistant Core, open this SSH tunnel and run the lab settings playbook
