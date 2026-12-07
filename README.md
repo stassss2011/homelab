@@ -194,3 +194,17 @@ Renovate checks Compose and the Ansible Docker image pins. The GitHub App must
 be installed for this repository to open update PRs. A published image update
 still needs review before merging. Reapply Ansible after changing host settings
 or infrastructure image pins. Dockhand applies changes under `stacks/apps`.
+
+### Discover services from Compose
+
+For Docker apps, opt in with `traefik.enable: 'true'` and an exact
+`traefik.http.routers.<router>.rule` value such as ``Host(`app.olenitut.pp.ua`)``.
+The DNS timer reads running containers and refreshes their names in Pi-hole
+every 30 seconds. It publishes single-level names in the configured service
+domain. The HAOS file-provider route has its own record.
+
+Add `homepage.group`, `homepage.name`, and `homepage.href` alongside the
+Traefik labels to make the app appear on Homepage. Its local socket proxy
+allows container-list reads for discovery and status. Home Assistant is a
+libvirt guest and has an explicit Homepage link. Its integrations use native
+LAN discovery on a bridged network.

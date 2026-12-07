@@ -1,0 +1,57 @@
+---
+- name: Create the watched DNS records directory
+  ansible.builtin.file:
+    path: "{{ edge_services_directory }}/service-dns"
+    state: directory
+    mode: '0755'
+
+- name: Publish Home Assistant DNS from its file-provider route
+  ansible.builtin.copy:
+    dest: "{{ edge_services_directory }}/service-dns/haos.hosts"
+    content: "{{ (homelab_lan_ipv4 ~ ' ha.' ~ homelab_service_domain ~ '\n') if haos_proxy_upstream is defined else '' }}"
+    mode: '0644'
+
+- name: Install the Docker DNS record sync
+  ansible.builtin.copy:
+    src: docker-dns.py
+    dest: "{{ edge_services_directory }}/docker-dns.py"
+    mode: '0755'
+
+- name: Define the Docker DNS sync service and timer
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/homelab-service-dns.{{ item.extension }}"
+    mode: '0644'
+    content: "{{ item.contents }}"
+  loop:
+    - extension: service
+      contents: |
+        [Unit]
+        Description=Publish local DNS records from Traefik labels
+        Requires=docker.service
+        After=docker.service
+
+        [Service]
+        Type=oneshot
+        ExecStart={{ (edge_services_directory ~ '/docker-dns.py') | to_json }} {{ homelab_service_domain | to_json }} {{ homelab_lan_ipv4 | to_json }} {{ (edge_services_directory ~ '/service-dns/docker.hosts') | to_json }}
+    - extension: timer
+      contents: |
+        [Unit]
+        Description=Refresh discovered local service DNS records
+
+        [Timer]
+        OnBootSec=10s
+        OnUnitInactiveSec=30s
+        AccuracySec=1s
+
+        [Install]
+        WantedBy=timers.target
+  loop_control:
+    label: "{{ item.extension }}"
+  register: edge_services_dns_units
+
+- name: Enable the Docker DNS sync timer
+  ansible.builtin.systemd_service:
+    name: homelab-service-dns.timer
+    daemon_reload: "{{ edge_services_dns_units.changed }}"
+    enabled: true
+    state: started

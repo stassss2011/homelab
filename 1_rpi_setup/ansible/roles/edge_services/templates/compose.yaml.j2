@@ -53,6 +53,9 @@ services:
     restart: unless-stopped
     labels:
       dockhand.update: 'false'
+      homepage.group: Infrastructure
+      homepage.name: Pi-hole
+      homepage.href: 'https://pihole.{{ homelab_service_domain }}/admin/'
       traefik.enable: 'true'
       traefik.http.routers.pihole.rule: 'Host(`pihole.{{ homelab_service_domain }}`)'
       traefik.http.routers.pihole.entrypoints: web
@@ -70,8 +73,7 @@ services:
       FTLCONF_dns_upstreams: |-
         1.1.1.1
         1.0.0.1
-      FTLCONF_dns_hosts: |-
-        {{ homelab_lan_ipv4 }} {{ edge_services_dns_names | map('regex_replace', '$', '.' ~ homelab_service_domain) | join(' ') }}
+      FTLCONF_misc_dnsmasq_lines: 'hostsdir=/etc/pihole/service-dns'
     ports:
       - '{{ homelab_lan_ipv4 }}:53:53/tcp'
       - '{{ homelab_lan_ipv4 }}:53:53/udp'
@@ -79,6 +81,7 @@ services:
       - pihole_webpasswd
     volumes:
       - './pihole:/etc/pihole'
+      - './service-dns:/etc/pihole/service-dns:ro'
     networks:
       - proxy
 

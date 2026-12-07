@@ -7,9 +7,15 @@ services:
       TZ: Europe/Kyiv
     volumes:
       - ./homepage:/app/config
+      - homepage-docker-socket:/run/homepage-docker:ro
+    configs:
+      - source: homepage-docker
+        target: /app/config/docker.yaml
+    depends_on:
+      - homepage-docker-proxy
     labels:
       dockhand.update: 'false'
-      homepage.config.revision: '2'
+      homepage.config.revision: '3'
       traefik.enable: 'true'
       traefik.http.routers.home.rule: Host(`home.olenitut.pp.ua`)
       traefik.http.routers.home.entrypoints: web
@@ -18,6 +24,23 @@ services:
       traefik.http.routers.home-https.tls: 'true'
       traefik.http.services.home.loadbalancer.server.port: '3000'
     networks: [proxy]
+
+  homepage-docker-proxy:
+    image: ghcr.io/wollomatic/socket-proxy:1.14.0@sha256:b9e5b7e320287ea329229c9cbe9c2f78492befe408c4510c6c76cd897696fa88
+    restart: unless-stopped
+    user: '0:0'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    network_mode: none
+    command:
+      - -proxysocketendpoint=/run/homepage-docker/docker.sock
+      - '-allowGET=^(/v1\.[0-9]+)?/containers/json(\?.*)?$'
+    labels:
+      dockhand.update: 'false'
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - homepage-docker-socket:/run/homepage-docker
 
   jackett:
     image: ghcr.io/linuxserver/jackett:v0.25.103-ls58@sha256:7bf1cf23ae260d0c2120ddf71020354c7310c56968d35e79f21c655dba2690e3
@@ -31,6 +54,9 @@ services:
       - jackett:/config
     labels:
       dockhand.update: 'false'
+      homepage.group: Media
+      homepage.name: Jackett
+      homepage.href: https://jackett.olenitut.pp.ua/
       traefik.enable: 'true'
       traefik.http.routers.jackett.rule: Host(`jackett.olenitut.pp.ua`)
       traefik.http.routers.jackett.entrypoints: web
@@ -49,6 +75,9 @@ services:
       - torrserver:/opt/ts/config
     labels:
       dockhand.update: 'false'
+      homepage.group: Media
+      homepage.name: TorrServer
+      homepage.href: https://torrserver.olenitut.pp.ua/
       traefik.enable: 'true'
       traefik.http.routers.torrserver.rule: Host(`torrserver.olenitut.pp.ua`)
       traefik.http.routers.torrserver.entrypoints: web
@@ -63,6 +92,11 @@ networks:
     name: homelab-proxy
     external: true
 
+configs:
+  homepage-docker:
+    file: ./homepage-docker.yaml
+
 volumes:
+  homepage-docker-socket:
   jackett:
   torrserver:

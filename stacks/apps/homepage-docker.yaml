@@ -1,0 +1,2 @@
+local:
+  socket: /run/homepage-docker/docker.sock

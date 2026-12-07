@@ -5,6 +5,9 @@
     state: directory
     mode: '0755'
 
+- name: Set up DNS discovery from Docker router labels
+  ansible.builtin.import_tasks: docker-dns.yml
+
 - name: Write the Pi-hole admin password as a Compose secret
   ansible.builtin.copy:
     dest: "{{ edge_services_directory }}/pihole-password"
@@ -70,6 +73,16 @@
                       edge_services_cloudflare_secret.changed) else 'auto' }}
     wait: true
     wait_timeout: 120
+
+- name: Publish the current local service DNS records
+  ansible.builtin.command:
+    argv:
+      - "{{ edge_services_directory }}/docker-dns.py"
+      - "{{ homelab_service_domain }}"
+      - "{{ homelab_lan_ipv4 }}"
+      - "{{ edge_services_directory }}/service-dns/docker.hosts"
+  register: edge_services_dns_sync
+  changed_when: edge_services_dns_sync.stdout == 'changed'
 
 - name: Wait for HTTP routing or the production HTTPS redirect
   vars:

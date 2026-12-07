@@ -4,6 +4,9 @@ services:
     restart: unless-stopped
     labels:
       dockhand.update: 'false'
+      homepage.group: Infrastructure
+      homepage.name: Dockhand
+      homepage.href: 'https://dockhand.{{ homelab_service_domain }}/'
       traefik.enable: 'true'
       traefik.http.routers.dockhand.rule: 'Host(`dockhand.{{ homelab_service_domain }}`)'
       traefik.http.routers.dockhand.entrypoints: web
