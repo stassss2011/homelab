@@ -65,7 +65,7 @@ services:
         1.1.1.1
         1.0.0.1
       FTLCONF_dns_hosts: |-
-        {{ homelab_lan_ipv4 }} dockhand.{{ homelab_service_domain }} pihole.{{ homelab_service_domain }}
+        {{ homelab_lan_ipv4 }} {{ edge_services_dns_names | map('regex_replace', '$', '.' ~ homelab_service_domain) | join(' ') }}
     ports:
       - '{{ homelab_lan_ipv4 }}:53:53/tcp'
       - '{{ homelab_lan_ipv4 }}:53:53/udp'

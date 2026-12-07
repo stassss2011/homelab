@@ -1,0 +1,10 @@
+- Infrastructure:
+    - Dockhand:
+        href: https://dockhand.olenitut.pp.ua/
+    - Pi-hole:
+        href: https://pihole.olenitut.pp.ua/admin/
+- Media:
+    - Jackett:
+        href: https://jackett.olenitut.pp.ua/
+    - TorrServer:
+        href: https://torrserver.olenitut.pp.ua/

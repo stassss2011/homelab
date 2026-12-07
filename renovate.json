@@ -1,0 +1,24 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabledManagers": ["docker-compose", "custom.regex"],
+  "automerge": false,
+  "packageRules": [
+    {"matchDatasources": ["docker"], "pinDigests": true},
+    {
+      "matchPackageNames": ["ghcr.io/linuxserver/jackett"],
+      "versioning": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-ls(?<build>\\d+)$"
+    },
+    {
+      "matchPackageNames": ["ghcr.io/yourok/torrserver"],
+      "versioning": "regex:^matrix\\.(?<major>\\d+)$"
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/(^|/)roles/[^/]+/defaults/main\\.yml$/"],
+      "matchStrings": ["(?m)^[a-z][a-z0-9_]*_image: (?<depName>[^@:\\s]+):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})$"],
+      "datasourceTemplate": "docker"
+    }
+  ]
+}

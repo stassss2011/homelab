@@ -1,0 +1,25 @@
+<domain type="kvm">
+  <name>{{ haos_name }}</name>
+  <memory unit="MiB">{{ haos_memory_mib }}</memory>
+  <vcpu>{{ haos_vcpus }}</vcpu>
+  <os firmware="efi">
+    <type arch="aarch64" machine="virt">hvm</type>
+    <firmware>
+      <feature enabled="no" name="secure-boot"/>
+    </firmware>
+  </os>
+  <cpu mode="host-passthrough"/>
+  <devices>
+    <disk type="file" device="disk">
+      <driver name="qemu" type="qcow2"/>
+      <source file="{{ haos_disk }}"/>
+      <target dev="vda" bus="virtio"/>
+    </disk>
+    <interface type="bridge">
+      <mac address="{{ haos_mac }}"/>
+      <source bridge="{{ haos_bridge }}"/>
+      <model type="virtio"/>
+    </interface>
+    <console type="pty"/>
+  </devices>
+</domain>

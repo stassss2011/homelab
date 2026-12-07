@@ -1,0 +1,14 @@
+---
+haos_name: haos
+haos_version: '18.4'
+haos_image_sha256: 1616dd368542591f7b144fc4b21fae51c8d1d23b4545a5b3904011d11ed724a3
+haos_bridge: br0
+haos_mac: '52:54:00:48:41:01'
+haos_vcpus: 2
+haos_memory_mib: 2048
+haos_packages:
+  - libvirt-daemon-system=11.3.0-3+deb13u3
+  - qemu-system-arm=1:10.0.13+ds-0+deb13u1
+  - qemu-utils=1:10.0.13+ds-0+deb13u1
+  - qemu-efi-aarch64=2025.02-8+deb13u1
+  - xz-utils=5.8.1-1+deb13u2

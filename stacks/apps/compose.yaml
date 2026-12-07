@@ -1,0 +1,68 @@
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:v2.9.1@sha256:62d91aa40aaa6ce04facb0d378d683f0b1e1b55c5d529153ecf589d87e5fd35e
+    restart: unless-stopped
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: home.olenitut.pp.ua
+      TZ: Europe/Kyiv
+    volumes:
+      - ./homepage:/app/config
+    labels:
+      dockhand.update: 'false'
+      homepage.config.revision: '1'
+      traefik.enable: 'true'
+      traefik.http.routers.home.rule: Host(`home.olenitut.pp.ua`)
+      traefik.http.routers.home.entrypoints: web
+      traefik.http.routers.home-https.rule: Host(`home.olenitut.pp.ua`)
+      traefik.http.routers.home-https.entrypoints: websecure
+      traefik.http.routers.home-https.tls: 'true'
+      traefik.http.services.home.loadbalancer.server.port: '3000'
+    networks: [proxy]
+
+  jackett:
+    image: ghcr.io/linuxserver/jackett:v0.25.103-ls58@sha256:7bf1cf23ae260d0c2120ddf71020354c7310c56968d35e79f21c655dba2690e3
+    restart: unless-stopped
+    environment:
+      PUID: '1000'
+      PGID: '1000'
+      TZ: Europe/Kyiv
+      AUTO_UPDATE: 'false'
+    volumes:
+      - jackett:/config
+    labels:
+      dockhand.update: 'false'
+      traefik.enable: 'true'
+      traefik.http.routers.jackett.rule: Host(`jackett.olenitut.pp.ua`)
+      traefik.http.routers.jackett.entrypoints: web
+      traefik.http.routers.jackett-https.rule: Host(`jackett.olenitut.pp.ua`)
+      traefik.http.routers.jackett-https.entrypoints: websecure
+      traefik.http.routers.jackett-https.tls: 'true'
+      traefik.http.services.jackett.loadbalancer.server.port: '9117'
+    networks: [proxy]
+
+  torrserver:
+    image: ghcr.io/yourok/torrserver:matrix.152@sha256:3931b898b70cd30364efaebf1432fe4691237f33279653c534ee68dc1a412d4a
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Kyiv
+    volumes:
+      - torrserver:/opt/ts/config
+    labels:
+      dockhand.update: 'false'
+      traefik.enable: 'true'
+      traefik.http.routers.torrserver.rule: Host(`torrserver.olenitut.pp.ua`)
+      traefik.http.routers.torrserver.entrypoints: web
+      traefik.http.routers.torrserver-https.rule: Host(`torrserver.olenitut.pp.ua`)
+      traefik.http.routers.torrserver-https.entrypoints: websecure
+      traefik.http.routers.torrserver-https.tls: 'true'
+      traefik.http.services.torrserver.loadbalancer.server.port: '8090'
+    networks: [proxy]
+
+networks:
+  proxy:
+    name: homelab-proxy
+    external: true
+
+volumes:
+  jackett:
+  torrserver:

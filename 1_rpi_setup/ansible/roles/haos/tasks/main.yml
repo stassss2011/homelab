@@ -1,0 +1,95 @@
+---
+- name: Check the KVM device and HAOS bridge
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /dev/kvm
+    - "/sys/class/net/{{ haos_bridge }}/bridge"
+  register: haos_host_devices
+
+- name: Check that HAOS can use ARM64 KVM and the configured bridge
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.architecture == 'aarch64'
+      - haos_host_devices.results[0].stat.exists
+      - haos_host_devices.results[1].stat.exists
+
+- name: Install the pinned KVM and UEFI packages
+  ansible.builtin.apt:
+    name: "{{ haos_packages }}"
+    state: present
+    cache_valid_time: 3600
+    install_recommends: false
+
+- name: Start libvirt
+  ansible.builtin.systemd_service:
+    name: libvirtd.service
+    enabled: true
+    state: started
+
+- name: Provision and start the HAOS guest
+  when: not ansible_check_mode
+  vars:
+    haos_disk: "/var/lib/libvirt/images/{{ haos_name }}.qcow2"
+    haos_archive: "/var/cache/haos_generic-aarch64-{{ haos_version }}.qcow2.xz"
+    haos_domain_xml: "/etc/libvirt/{{ haos_name }}.xml"
+  block:
+    - name: Check whether the HAOS guest disk already exists
+      ansible.builtin.stat:
+        path: "{{ haos_disk }}"
+      register: haos_existing_disk
+
+    - name: Download the pinned HAOS ARM64 image and verify its SHA-256
+      ansible.builtin.get_url:
+        url: "https://github.com/home-assistant/operating-system/releases/download/{{ haos_version }}/haos_generic-aarch64-{{ haos_version }}.qcow2.xz"
+        dest: "{{ haos_archive }}"
+        checksum: "sha256:{{ haos_image_sha256 }}"
+        mode: '0644'
+        timeout: 60
+      when: not haos_existing_disk.stat.exists
+
+    - name: Install the guest disk after checking the extracted image
+      ansible.builtin.shell: |
+        set -eu
+        xz -dc {{ haos_archive | quote }} > {{ (haos_disk ~ '.partial') | quote }}
+        qemu-img check {{ (haos_disk ~ '.partial') | quote }}
+        mv -T {{ (haos_disk ~ '.partial') | quote }} {{ haos_disk | quote }}
+      args:
+        creates: "{{ haos_disk }}"
+
+    - name: Render the persistent HAOS domain definition
+      ansible.builtin.template:
+        src: domain.xml.j2
+        dest: "{{ haos_domain_xml }}"
+        mode: '0644'
+      register: haos_domain_definition
+
+    - name: List defined libvirt guests
+      ansible.builtin.command: virsh --connect qemu:///system list --all --name
+      register: haos_defined_guests
+      changed_when: false
+
+    - name: Define the HAOS guest
+      ansible.builtin.command:
+        argv: [virsh, --connect, 'qemu:///system', define, "{{ haos_domain_xml }}"]
+      when: haos_domain_definition.changed or haos_name not in haos_defined_guests.stdout_lines
+
+    - name: List guests configured to start with the host
+      ansible.builtin.command: virsh --connect qemu:///system list --all --autostart --name
+      register: haos_autostart_guests
+      changed_when: false
+
+    - name: Enable HAOS guest autostart
+      ansible.builtin.command:
+        argv: [virsh, --connect, 'qemu:///system', autostart, "{{ haos_name }}"]
+      when: haos_name not in haos_autostart_guests.stdout_lines
+
+    - name: List active guests
+      ansible.builtin.command: virsh --connect qemu:///system list --name
+      register: haos_active_guests
+      changed_when: false
+
+    - name: Start HAOS
+      ansible.builtin.command:
+        argv: [virsh, --connect, 'qemu:///system', start, "{{ haos_name }}"]
+      when: haos_name not in haos_active_guests.stdout_lines

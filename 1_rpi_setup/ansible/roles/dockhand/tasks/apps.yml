@@ -1,0 +1,75 @@
+---
+- name: List Git repositories registered with Dockhand
+  ansible.builtin.uri:
+    url: "{{ dockhand_api }}/git/repositories"
+    headers: "{{ dockhand_headers }}"
+  register: dockhand_git_repositories
+
+- name: Reconcile the homelab repository and application stack
+  vars:
+    dockhand_homelab_repository: "{{ dockhand_git_repositories.json | selectattr('name', 'equalto', 'homelab') | first | default({}) }}"
+    dockhand_app_stack: "{{ dockhand_git_stacks.json | selectattr('stackName', 'equalto', 'homelab-apps') | first | default({}) }}"
+    dockhand_apps_compose_path: stacks/apps/compose.yaml
+    dockhand_apps_settings:
+      branch: "{{ homelab_apps_branch }}"
+      composePath: "{{ dockhand_apps_compose_path }}"
+      autoUpdate: true
+      autoUpdateSchedule: custom
+      autoUpdateCron: "{{ dockhand_apps_cron }}"
+  block:
+    - name: Register the homelab Git repository
+      ansible.builtin.uri:
+        url: "{{ dockhand_api }}/git/repositories"
+        method: POST
+        headers: "{{ dockhand_headers }}"
+        body:
+          name: homelab
+          url: "{{ dockhand_apps_repo }}"
+          branch: main
+        status_code: [200, 201]
+      when: not dockhand_homelab_repository
+      register: dockhand_repo_created
+      changed_when: true
+
+    - name: Check the registered Git repository URL
+      ansible.builtin.assert:
+        that: dockhand_homelab_repository.url == dockhand_apps_repo
+        fail_msg: The existing homelab repository points to a different URL.
+      when: dockhand_homelab_repository
+
+    - name: List the Git stacks for the local Docker environment
+      ansible.builtin.uri:
+        url: "{{ dockhand_api }}/git/stacks?env={{ dockhand_environment_id }}"
+        headers: "{{ dockhand_headers }}"
+      register: dockhand_git_stacks
+
+    - name: Register the homelab application stack and start polling
+      ansible.builtin.uri:
+        url: "{{ dockhand_api }}/git/stacks"
+        method: POST
+        headers: "{{ dockhand_headers }}"
+        body: >-
+          {{ dockhand_apps_settings | combine({
+            'stackName': 'homelab-apps',
+            'environmentId': dockhand_environment_id | int,
+            'repositoryId': (dockhand_repo_created.json if dockhand_repo_created is changed else dockhand_homelab_repository).id | int
+          }) }}
+        status_code: [200, 201]
+      when: not dockhand_app_stack
+      changed_when: true
+
+    - name: Reconcile the application stack branch and schedule
+      ansible.builtin.uri:
+        url: "{{ dockhand_api }}/git/stacks/{{ dockhand_app_stack.id }}"
+        method: PUT
+        headers: "{{ dockhand_headers }}"
+        body: "{{ dockhand_apps_settings }}"
+      when:
+        - dockhand_app_stack
+        - >-
+          dockhand_app_stack.branch | default('') != homelab_apps_branch or
+          dockhand_app_stack.composePath != dockhand_apps_compose_path or
+          not dockhand_app_stack.autoUpdate or
+          dockhand_app_stack.autoUpdateSchedule != dockhand_apps_settings.autoUpdateSchedule or
+          dockhand_app_stack.autoUpdateCron != dockhand_apps_cron
+      changed_when: true

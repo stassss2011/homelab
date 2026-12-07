@@ -1,0 +1,24 @@
+---
+all:
+  hosts:
+    lima-homelab-rebuild-check:
+      ansible_python_interpreter: /usr/bin/python3
+      ansible_ssh_common_args: "-F {{ lookup('ansible.builtin.env', 'HOME') }}/.lima/homelab-rebuild-check/ssh.config"
+      homelab_lab_management_interface: eth0
+      homelab_lab_fallback_interface: fallback0
+      homelab_bridge_port: lab0
+      homelab_fallback_profile: homelab-fallback-check
+      homelab_lan_interface: br0
+      homelab_service_domain: olenitut.pp.ua
+      homelab_acme_environment: staging
+      homelab_apps_branch: lab/rebuild
+  children:
+    network_hosts:
+      hosts:
+        lima-homelab-rebuild-check:
+    container_hosts:
+      hosts:
+        lima-homelab-rebuild-check:
+    haos_hosts:
+      hosts:
+        lima-homelab-rebuild-check:

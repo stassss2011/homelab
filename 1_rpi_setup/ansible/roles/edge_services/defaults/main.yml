@@ -14,3 +14,4 @@ edge_services_dashboard_routes:
     path: /login
   - service: pihole
     path: /admin/login
+edge_services_dns_names: "{{ ['dockhand', 'pihole'] + (['home', 'jackett', 'torrserver'] if homelab_apps_branch is defined else []) }}"
