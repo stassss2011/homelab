@@ -79,10 +79,15 @@ async function websocket(token) {
       socket.addEventListener('message', onMessage, { signal: timeout });
     });
   }
-  await receive((reply) => reply.type === 'auth_required');
-  const auth = receive((reply) => ['auth_ok', 'auth_invalid'].includes(reply.type));
-  socket.send(JSON.stringify({ type: 'auth', access_token: token }));
-  assert.equal((await auth).type, 'auth_ok');
+  try {
+    await receive((reply) => reply.type === 'auth_required');
+    const auth = receive((reply) => ['auth_ok', 'auth_invalid'].includes(reply.type));
+    socket.send(JSON.stringify({ type: 'auth', access_token: token }));
+    assert.equal((await auth).type, 'auth_ok');
+  } catch (error) {
+    socket.close();
+    throw error;
+  }
   return {
     close: () => socket.close(),
     async call(type, fields = {}) {
@@ -101,7 +106,12 @@ let connection;
 let changed = false;
 try {
   connection = await websocket(tokens.access_token);
-  const core = await connection.call('get_config');
+  let core = await connection.call('get_config');
+  for (let attempt = 0; attempt < 30 && core.state !== 'RUNNING'; attempt += 1) {
+    await delay(2000);
+    core = await connection.call('get_config');
+  }
+  assert.equal(core.state, 'RUNNING', 'Home Assistant did not finish starting');
   if (core.time_zone !== 'Europe/Kyiv') {
     await connection.call('config/core/update', { time_zone: 'Europe/Kyiv' });
     changed = true;
@@ -110,7 +120,7 @@ try {
   const trustMatches = (settings) => settings?.use_x_forwarded_for &&
     settings.trusted_proxies?.length === 1 &&
     settings.trusted_proxies[0].replace(/\/32$/, '') === proxyIp;
-  if (!trustMatches(config.stable) && !trustMatches(config.pending)) {
+  if (!trustMatches(config.stable) && (config.pending?.error || !trustMatches(config.pending))) {
     const { created_at, error, error_message, ...settings } = config.stable ?? config.default;
     await connection.call('http/config/configure', {
       config: { ...settings, use_x_forwarded_for: true, trusted_proxies: [proxyIp] },

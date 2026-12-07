@@ -148,9 +148,10 @@ ansible-playbook -i 1_rpi_setup/ansible/inventory/rebuild-lab.yml \
   1_rpi_setup/ansible/site.yml
 ```
 
-The rebuild inventory uses a browser-trusted wildcard certificate. Find the address with `limactl shell
-homelab-rebuild-check ip -4 -brief addr show br0`, then test the services with
-that address and the hostnames `home.olenitut.pp.ua`, `jackett.olenitut.pp.ua`,
+The rebuild inventory uses a browser-trusted wildcard certificate. Find the
+address with `limactl shell homelab-rebuild-check ip -4 -brief addr show br0`,
+then test the services with that address and the hostnames
+`home.olenitut.pp.ua`, `jackett.olenitut.pp.ua`,
 and `torrserver.olenitut.pp.ua`. Dockhand polls the lab branch every two minutes
 and deploys `stacks/apps/compose.yaml`. Change the `homepage.config.revision`
 label together with Homepage config to recreate that container on deployment.
@@ -179,6 +180,15 @@ ansible-playbook -i 1_rpi_setup/ansible/inventory/rebuild-lab.yml \
 The settings playbook trusts only the lab socket proxy's IPv4 address. It
 confirms the changes after Home Assistant answers an authenticated request
 through trusted HTTPS.
+
+During first boot, `http://127.0.0.1:18125/supervisor-api/supervisor/logs?lines=100`
+shows installation progress while the tunnel is open. If Containerd reports an
+unexpected layer digest, compare the SHA-256 and byte count of an independent
+download with the registry manifest. A verified layer can be imported into the
+guest's Docker content store with
+`ctr --namespace moby content ingest --expected-size SIZE --expected-digest sha256:DIGEST REF < layer`.
+Supervisor can then resume its normal update. The lab used this recovery for
+Supervisor 2026.12.0. [Related Docker issue](https://github.com/moby/moby/issues/53213)
 
 Renovate checks Compose and the Ansible Docker image pins. The GitHub App must
 be installed for this repository to open update PRs. A published image update
