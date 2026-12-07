@@ -10,7 +10,7 @@
     },
     {
       "matchPackageNames": ["ghcr.io/yourok/torrserver"],
-      "versioning": "regex:^matrix\\.(?<major>\\d+)$"
+      "versioning": "regex:^MatriX\\.(?<major>\\d+)$"
     }
   ],
   "customManagers": [

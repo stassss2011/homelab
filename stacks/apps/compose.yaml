@@ -41,7 +41,7 @@ services:
     networks: [proxy]
 
   torrserver:
-    image: ghcr.io/yourok/torrserver:matrix.152@sha256:3931b898b70cd30364efaebf1432fe4691237f33279653c534ee68dc1a412d4a
+    image: ghcr.io/yourok/torrserver:MatriX.152@sha256:3931b898b70cd30364efaebf1432fe4691237f33279653c534ee68dc1a412d4a
     restart: unless-stopped
     environment:
       TZ: Europe/Kyiv
