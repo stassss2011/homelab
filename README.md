@@ -41,10 +41,16 @@ applies these defaults to the host and the managed Dockhand account.
 
 ### Apply the lab infrastructure
 
-From the repo root, put `DOCKHAND_ADMIN_USER`, `DOCKHAND_ADMIN_PASSWORD`, and
-`PIHOLE_ADMIN_PASSWORD` in the Git-ignored `.env` file. Use lab-only passwords
-and set the file mode to `0600`. Keep the Dockhand credentials the same when
-reapplying to an existing lab because Ansible uses them to verify login.
+From the repo root, create the Git-ignored `.env` from the template if it
+does not exist yet.
+
+```sh
+if [ ! -e .env ]; then install -m 0600 .env.example .env; fi
+```
+
+Fill in `DOCKHAND_ADMIN_USER`, `DOCKHAND_ADMIN_PASSWORD`, and
+`PIHOLE_ADMIN_PASSWORD` with lab credentials. Keep the Dockhand credentials
+the same on subsequent runs because Ansible uses them to verify login.
 
 ```sh
 ansible-galaxy collection install -r 1_rpi_setup/ansible/requirements.yml
@@ -148,13 +154,18 @@ ansible-playbook -i 1_rpi_setup/ansible/inventory/rebuild-lab.yml \
   1_rpi_setup/ansible/site.yml
 ```
 
-The rebuild inventory uses a browser-trusted wildcard certificate. Find the
-address with `limactl shell homelab-rebuild-check ip -4 -brief addr show br0`,
-then test the services with that address and the hostnames
-`home.olenitut.pp.ua`, `jackett.olenitut.pp.ua`,
-and `torrserver.olenitut.pp.ua`. Dockhand polls the lab branch every two minutes
-and deploys `stacks/apps/compose.yaml`. Change the `homepage.config.revision`
-label together with Homepage config to recreate that container on deployment.
+The rebuild inventory uses a browser-trusted wildcard certificate. After
+Dockhand deploys the apps and HAOS finishes starting, check Pi-hole DNS and
+trusted HTTPS for all six service hostnames from the Mac.
+
+```sh
+lab_ip=$(limactl shell homelab-rebuild-check ip -o -4 address show dev br0 | awk '{split($4, a, "/"); print a[1]}')
+sh 1_rpi_setup/lab/check-services.sh "$lab_ip"
+```
+
+Dockhand polls the lab branch every two minutes and deploys
+`stacks/apps/compose.yaml`. Change the `homepage.config.revision` label
+together with Homepage config to recreate that container on deployment.
 
 HAOS starts from a checksum-pinned ARM64 disk image. On the Pi, it uses the
 wired bridge and its own MAC for DHCP. The Lima lab gives it a dedicated
