@@ -127,3 +127,39 @@ metric 100 and the connected fallback uses 600. The kernel skips the bridge's
 routes when its wired port loses carrier. On the CM4, select the Wi-Fi profile
 created during OS setup as `homelab_fallback_profile`, and verify the router's
 DHCP reservation and Wi-Fi SSH with a physical cable-unplug test.
+
+### Rehearse the full rebuild
+
+On an Apple M3 or later with macOS 15 or later, start a separate Lima instance
+with nested KVM and a second virtual Ethernet link to simulate Wi-Fi fallback.
+Use the `lab/rebuild` checkout so the playbook and Dockhand track the same code.
+
+```sh
+limactl start --tty=false --name homelab-rebuild-check --nested-virt \
+  --cpus 4 --memory 8 --disk 45 \
+  --set '.networks += [{"vzNAT": true, "interface": "fallback0"}]' \
+  1_rpi_setup/lab/lima.yaml
+
+ansible-galaxy collection install -r 1_rpi_setup/ansible/requirements.yml
+set -a
+. ./.env
+set +a
+ansible-playbook -i 1_rpi_setup/ansible/inventory/rebuild-lab.yml \
+  1_rpi_setup/ansible/site.yml
+```
+
+The rebuild inventory uses ACME staging. Find the address with `limactl shell
+homelab-rebuild-check ip -4 -brief addr show br0`, then test the services with
+that address and the hostnames `home.olenitut.pp.ua`, `jackett.olenitut.pp.ua`,
+and `torrserver.olenitut.pp.ua`. Dockhand polls the lab branch every two minutes
+and deploys `stacks/apps/compose.yaml`. Change the `homepage.config.revision`
+label together with Homepage config to recreate that container on deployment.
+
+HAOS starts from a checksum-pinned ARM64 disk image and gets a dedicated MAC
+address for DHCP. The first boot starts Home Assistant onboarding. When
+reapplying the playbook, libvirt preserves the guest disk and its NVRAM.
+
+Renovate checks Compose and the Ansible Docker image pins. The GitHub App must
+be installed for this repository to open update PRs. A published image update
+still needs review before merging. Reapply Ansible after changing host settings
+or infrastructure image pins. Dockhand applies changes under `stacks/apps`.

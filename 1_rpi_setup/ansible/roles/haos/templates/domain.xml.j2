@@ -1,5 +1,6 @@
 <domain type="kvm">
   <name>{{ haos_name }}</name>
+  <uuid>{{ haos_name | to_uuid }}</uuid>
   <memory unit="MiB">{{ haos_memory_mib }}</memory>
   <vcpu>{{ haos_vcpus }}</vcpu>
   <os firmware="efi">

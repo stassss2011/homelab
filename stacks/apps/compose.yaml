@@ -9,7 +9,7 @@ services:
       - ./homepage:/app/config
     labels:
       dockhand.update: 'false'
-      homepage.config.revision: '1'
+      homepage.config.revision: '2'
       traefik.enable: 'true'
       traefik.http.routers.home.rule: Host(`home.olenitut.pp.ua`)
       traefik.http.routers.home.entrypoints: web

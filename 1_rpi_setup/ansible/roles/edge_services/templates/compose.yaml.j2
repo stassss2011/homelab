@@ -8,6 +8,9 @@ services:
       - --entrypoints.web.address=:80
       - --providers.docker.exposedbydefault=false
       - --providers.docker.network={{ homelab_proxy_network }}
+{% if haos_proxy_upstream is defined %}
+      - --providers.file.directory=/etc/traefik/routes
+{% endif %}
 {% if homelab_https_enabled %}
       - --entrypoints.websecure.address=:443
       - --entrypoints.websecure.http.tls.certresolver=letsencrypt
@@ -36,6 +39,9 @@ services:
 {% endif %}
     volumes:
       - '/var/run/docker.sock:/var/run/docker.sock:ro'
+{% if haos_proxy_upstream is defined %}
+      - './routes:/etc/traefik/routes:ro'
+{% endif %}
 {% if homelab_https_enabled %}
       - './acme:/acme'
 {% endif %}

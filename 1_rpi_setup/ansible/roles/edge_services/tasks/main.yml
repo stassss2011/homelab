@@ -41,6 +41,21 @@
     dest: "{{ edge_services_directory }}/compose.yaml"
     mode: '0644'
 
+- name: Configure the Home Assistant reverse proxy
+  when: haos_proxy_upstream is defined
+  block:
+    - name: Create Traefik's file-provider directory
+      ansible.builtin.file:
+        path: "{{ edge_services_directory }}/routes"
+        state: directory
+        mode: '0755'
+
+    - name: Set the Home Assistant HTTPS route
+      ansible.builtin.template:
+        src: haos.yaml.j2
+        dest: "{{ edge_services_directory }}/routes/haos.yaml"
+        mode: '0644'
+
 - name: Start Traefik and Pi-hole
   community.docker.docker_compose_v2:
     project_src: "{{ edge_services_directory }}"
