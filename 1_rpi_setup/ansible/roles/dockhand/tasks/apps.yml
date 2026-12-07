@@ -35,7 +35,7 @@
       ansible.builtin.assert:
         that: dockhand_homelab_repository.url == dockhand_apps_repo
         fail_msg: The existing homelab repository points to a different URL.
-      when: dockhand_homelab_repository
+      when: dockhand_homelab_repository | length > 0
 
     - name: List the Git stacks for the local Docker environment
       ansible.builtin.uri:
@@ -65,7 +65,7 @@
         headers: "{{ dockhand_headers }}"
         body: "{{ dockhand_apps_settings }}"
       when:
-        - dockhand_app_stack
+        - dockhand_app_stack | length > 0
         - >-
           dockhand_app_stack.branch | default('') != homelab_apps_branch or
           dockhand_app_stack.composePath != dockhand_apps_compose_path or
