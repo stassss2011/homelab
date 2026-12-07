@@ -9,6 +9,8 @@ compose() {
   docker compose -p "$project" -f "$work/apps/compose.yaml" -f - "$@" <<EOF
 services:
   homepage:
+    environment:
+      LOG_TARGETS: stdout
     labels:
       traefik.enable: 'false'
   jackett:
