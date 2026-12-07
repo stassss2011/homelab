@@ -1,0 +1,107 @@
+---
+- name: Reconcile the daily Renovate job
+  hosts: container_hosts
+  become: true
+  vars:
+    renovate_enabled: "{{ homelab_renovate_enabled | default(false) | bool }}"
+    renovate_directory: /opt/homelab-renovate
+    renovate_controller_client_id: "{{ lookup('ansible.builtin.env', 'RENOVATE_APP_CLIENT_ID') }}"
+    renovate_controller_key: "{{ lookup('ansible.builtin.env', 'RENOVATE_APP_KEY_FILE') }}"
+  tasks:
+    - name: Check whether the daily timer is installed
+      ansible.builtin.stat:
+        path: /etc/systemd/system/homelab-renovate.timer
+      register: renovate_timer
+
+    - name: Disable a previously configured timer when Renovate is disabled
+      ansible.builtin.systemd_service:
+        name: homelab-renovate.timer
+        enabled: false
+        state: stopped
+      when: not renovate_enabled and renovate_timer.stat.exists
+
+    - name: Configure the GitHub App and daily schedule
+      when: renovate_enabled
+      block:
+        - name: Require the GitHub App client ID and PEM file
+          ansible.builtin.assert:
+            that:
+              - renovate_controller_client_id is match('^[A-Za-z0-9_.-]+$')
+              - renovate_controller_key is match('^/')
+            fail_msg: Export RENOVATE_APP_CLIENT_ID and the absolute RENOVATE_APP_KEY_FILE path.
+
+        - name: Create the private Renovate directories
+          ansible.builtin.file:
+            path: "{{ renovate_directory }}{{ item }}"
+            state: directory
+            owner: root
+            group: root
+            mode: '0700'
+          loop: ['', /stacks, /stacks/renovate]
+
+        - name: Copy the Renovate policy and job files
+          ansible.builtin.copy:
+            src: "{{ playbook_dir }}/../../{{ item }}"
+            dest: "{{ renovate_directory }}/{{ item }}"
+            owner: root
+            group: root
+            mode: '0600'
+          loop:
+            - renovate.json
+            - stacks/renovate/compose.yaml
+            - stacks/renovate/run-with-app.py
+
+        - name: Store the GitHub App key for systemd to load
+          ansible.builtin.copy:
+            src: "{{ renovate_controller_key }}"
+            dest: "{{ renovate_directory }}/github-app.pem"
+            owner: root
+            group: root
+            mode: '0400'
+          no_log: true
+          diff: false
+
+        - name: Install the Renovate service and timer units
+          ansible.builtin.copy:
+            dest: "/etc/systemd/system/homelab-renovate.{{ item.extension }}"
+            owner: root
+            group: root
+            mode: '0644'
+            content: "{{ item.content }}"
+          loop:
+            - extension: service
+              content: |
+                [Unit]
+                Description=Check homelab dependencies with Renovate
+                Wants=network-online.target
+                Requires=docker.service
+                After=network-online.target docker.service
+
+                [Service]
+                Type=oneshot
+                Environment=RENOVATE_APP_CLIENT_ID={{ renovate_controller_client_id }}
+                Environment=RENOVATE_APP_KEY_FILE=%d/github-app.pem
+                LoadCredential=github-app.pem:{{ renovate_directory }}/github-app.pem
+                ExecStart=/usr/bin/python3 {{ renovate_directory }}/stacks/renovate/run-with-app.py
+                TimeoutStartSec=30min
+            - extension: timer
+              content: |
+                [Unit]
+                Description=Run homelab Renovate daily at 04:00 Kyiv time
+
+                [Timer]
+                OnCalendar=*-*-* 04:00:00 Europe/Kyiv
+                Persistent=true
+
+                [Install]
+                WantedBy=timers.target
+          loop_control:
+            label: "{{ item.extension }}"
+          register: renovate_units
+
+        - name: Enable the daily Renovate timer
+          ansible.builtin.systemd_service:
+            name: homelab-renovate.timer
+            daemon_reload: "{{ renovate_units.changed }}"
+            enabled: true
+            state: started

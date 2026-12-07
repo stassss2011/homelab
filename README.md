@@ -240,16 +240,25 @@ sh 1_rpi_setup/lab/check-apps-startup.sh
 
 The Renovate Compose job targets `stassss2011/homelab` and opens update PRs
 against `lab/rebuild`. It reads the checkout's `renovate.json` to check Compose
-image pins, Ansible Docker image pins, and GitHub Actions. Put a fine-grained
-token for this repository in the local `.env` as `RENOVATE_TOKEN`.
-See the [Renovate GitHub permissions guide](https://docs.renovatebot.com/modules/platform/github/#running-using-a-fine-grained-token).
+image pins, Ansible Docker image pins, and GitHub Actions.
 
-Run from an up-to-date rebuild checkout on a Docker host. The dry run previews
-updates. Omit `--dry-run=full` to create update branches and pull requests.
+Register a private GitHub App you own and install it on `homelab` only. Keep
+its PEM outside the checkout. Set `RENOVATE_APP_CLIENT_ID` and the absolute
+`RENOVATE_APP_KEY_FILE` path in the local `.env` on the machine running the
+command. The runner requests a one-hour token for that repository on each
+run. See the [Renovate GitHub App permissions guide](https://docs.renovatebot.com/modules/platform/github/#running-as-a-github-app).
 
 ```sh
-docker compose --env-file .env -f stacks/renovate/compose.yaml run --rm renovate --dry-run=full
+set -a
+. ./.env
+set +a
+python3 stacks/renovate/run-with-app.py --dry-run=full
 ```
+
+After the dry run and Pi cutover, set `homelab_renovate_enabled: true` for the
+Pi and reconcile its inventory. The installed systemd timer runs daily at
+04:00 Europe/Kyiv and catches up after a missed run. Inspect the job with
+`journalctl -u homelab-renovate.service`.
 
 Review Renovate PRs before merging them. Reapply Ansible after changing host
 settings or infrastructure image pins. Dockhand applies changes under `stacks/apps`.
