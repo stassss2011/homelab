@@ -220,6 +220,15 @@ owns the logger's internet egress policy.
 
 ### Check Git-managed updates
 
+GitHub Actions validates the Compose configuration and Ansible playbook syntax
+on pushes and pull requests for the rebuild branch. The runner needs no lab
+credentials. Run the same checks locally with Docker Compose and Ansible installed.
+
+```sh
+ansible-galaxy collection install -r 1_rpi_setup/ansible/requirements.yml
+sh 1_rpi_setup/lab/validate-config.sh
+```
+
 Renovate checks Compose and the Ansible Docker image pins. The GitHub App must
 be installed for this repository to open update PRs. A published image update
 still needs review before merging. Reapply Ansible after changing host settings

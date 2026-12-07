@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "enabledManagers": ["docker-compose", "custom.regex"],
+  "enabledManagers": ["docker-compose", "custom.regex", "github-actions"],
   "automerge": false,
   "packageRules": [
     {"matchDatasources": ["docker"], "pinDigests": true},

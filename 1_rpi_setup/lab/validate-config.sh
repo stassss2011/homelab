@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+cd "$(dirname "$0")/../.."
+
+printf '%s\n' 'Validating application Compose configuration'
+docker compose -f stacks/apps/compose.yaml config --quiet
+
+cd 1_rpi_setup/ansible
+for playbook in ./*.yml; do
+  case $playbook in
+    ./requirements.yml) continue ;;
+    ./fan.yml) inventory=inventory/cm4.yml ;;
+    *) inventory=inventory/rebuild-lab.yml ;;
+  esac
+  ansible-playbook -i "$inventory" --syntax-check "$playbook"
+done
