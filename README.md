@@ -210,8 +210,13 @@ with Home Assistant Core 2026.12.0. Select the logger's LAN address, the
 
 The integration can attempt to manage logger network settings over HTTP
 during discovery. The lab received 57 sensor values with only TCP `8899`
-and UDP `48899` allowed from HAOS to the logger. Apply any production
-restriction on the actual network path between the VM and the logger.
+and UDP `48899` allowed from HAOS to the logger.
+
+For a VM directly attached to `br0`, a separate test used an nftables
+`bridge` rule scoped to the guest tap and logger addresses. TCP telemetry
+and UDP discovery passed. IPv4 and IPv6 management access from the guest
+was blocked, and a separate management client retained access. The router
+owns the logger's internet egress policy.
 
 ### Check Git-managed updates
 
