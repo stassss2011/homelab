@@ -208,3 +208,14 @@ Traefik labels to make the app appear on Homepage. Its local socket proxy
 allows container-list reads for discovery and status. Home Assistant is a
 libvirt guest and has an explicit Homepage link. Its integrations use native
 LAN discovery on a bridged network.
+
+### Verify media streaming
+
+With FFmpeg available on the Mac, run the lab smoke test from the repo root.
+It generates a short MP4 and temporarily seeds it on the lab's private Docker
+network. It checks the torrent hash, an exact HTTP 206 byte range, and the
+full video over trusted Traefik HTTPS. It removes the test torrent by hash.
+
+```sh
+python3 1_rpi_setup/lab/media-smoke.py
+```

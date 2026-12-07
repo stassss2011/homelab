@@ -1,5 +1,24 @@
 # RPI Setup
 
+## Pinned image for a new CM4 SSD
+
+The rebuild targets Raspberry Pi OS Lite 64-bit, Debian 13 Trixie, dated
+2026-12-05. Download and verify the exact archive from the repository root.
+
+```sh
+curl --fail --location --remote-name \
+  https://downloads.raspberrypi.com/raspios_lite_arm64/images/raspios_lite_arm64-2026-12-05/2026-12-05-raspios-trixie-arm64-lite.img.xz
+shasum -a 256 -c 1_rpi_setup/raspios-lite-arm64.sha256
+```
+
+Select the verified archive with **Use custom** in Raspberry Pi Imager and
+select the new SSD. Configure `stas`, SSH public-key access, the fallback
+Wi-Fi profile, and the `Europe/Kyiv` timezone before the first boot. Keep the
+existing SSD available for rollback. See the [lab rebuild](../README.md) for
+the shared Ansible playbooks.
+
+## Original installation notes
+
 0. Enable boot from USB SSD via [instruction](.\boot_from_usb_ssd.md)
 1. Download and install [rpi imager](https://github.com/raspberrypi/rpi-imager/releases)
 2. Flash latest Other -> Pi Os Lite
