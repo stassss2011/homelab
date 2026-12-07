@@ -211,6 +211,11 @@ LAN discovery on a bridged network.
 
 ### Verify media streaming
 
+The Compose stack connects TorrServer to the local Jackett Torznab endpoint.
+The setup service reads Jackett's instance key from its data volume, checks
+the connection, and preserves the other TorrServer search sources. Configure
+the indexers you want to use in Jackett.
+
 With FFmpeg available on the Mac, run the lab smoke test from the repo root.
 It generates a short MP4 and temporarily seeds it on the lab's private Docker
 network. It checks the torrent hash, an exact HTTP 206 byte range, and the

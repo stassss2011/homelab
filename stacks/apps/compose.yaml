@@ -1,6 +1,6 @@
 services:
   homepage:
-    image: ghcr.io/gethomepage/homepage:v2.9.1@sha256:62d91aa40aaa6ce04facb0d378d683f0b1e1b55c5d529153ecf589d87e5fd35e
+    image: &homepage-image ghcr.io/gethomepage/homepage:v2.9.1@sha256:62d91aa40aaa6ce04facb0d378d683f0b1e1b55c5d529153ecf589d87e5fd35e
     restart: unless-stopped
     environment:
       HOMEPAGE_ALLOWED_HOSTS: home.olenitut.pp.ua
@@ -87,6 +87,27 @@ services:
       traefik.http.services.torrserver.loadbalancer.server.port: '8090'
     networks: [proxy]
 
+  media-setup:
+    image: *homepage-image
+    entrypoint: [node, /run/media-setup.mjs]
+    healthcheck:
+      disable: true
+    user: '1000:1000'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      - jackett
+      - torrserver
+    configs:
+      - source: media-setup
+        target: /run/media-setup.mjs
+    volumes:
+      - jackett:/jackett:ro
+    labels:
+      dockhand.update: 'false'
+    networks: [proxy]
+
 networks:
   proxy:
     name: homelab-proxy
@@ -95,6 +116,8 @@ networks:
 configs:
   homepage-docker:
     file: ./homepage-docker.yaml
+  media-setup:
+    file: ./media-setup.mjs
 
 volumes:
   homepage-docker-socket:
