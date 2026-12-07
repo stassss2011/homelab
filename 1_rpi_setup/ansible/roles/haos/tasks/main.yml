@@ -20,6 +20,7 @@
     state: present
     cache_valid_time: 3600
     install_recommends: false
+    allow_downgrade: true
 
 - name: Start libvirt
   ansible.builtin.systemd_service:
