@@ -88,6 +88,20 @@
     policy_rc_d: 101
   register: cm4_fan_package
 
+- name: Check whether the Rust controller is already running
+  ansible.builtin.command: systemctl is-active --quiet cm4-fan-controller.service
+  register: cm4_fan_running
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Keep the packaged service disabled until its first start succeeds
+  ansible.builtin.systemd_service:
+    name: cm4-fan-controller.service
+    state: stopped
+    enabled: false
+  when: cm4_fan_running.rc != 0
+
 - name: Create the configuration directory
   ansible.builtin.file:
     path: /etc/cm4-fan-controller
@@ -110,13 +124,6 @@
   ansible.builtin.command: "systemctl {{ item }} --quiet fan_controller.service"
   loop: [is-active, is-enabled]
   register: cm4_fan_legacy
-  changed_when: false
-  failed_when: false
-  check_mode: false
-
-- name: Check whether the Rust controller is already running
-  ansible.builtin.command: systemctl is-active --quiet cm4-fan-controller.service
-  register: cm4_fan_running
   changed_when: false
   failed_when: false
   check_mode: false
@@ -159,7 +166,7 @@
         name: cm4-fan-controller.service
         state: stopped
         enabled: false
-      when: cm4_fan_legacy.results[0].rc == 0
+      when: cm4_fan_legacy.results[0].rc == 0 or cm4_fan_running.rc != 0
 
     - name: Restore the previously running Python controller
       ansible.builtin.systemd_service:
