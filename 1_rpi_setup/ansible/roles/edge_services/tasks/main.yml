@@ -44,6 +44,10 @@
 - name: Configure the Home Assistant reverse proxy
   when: haos_proxy_upstream is defined
   block:
+    - name: Connect Traefik to the isolated nested guest
+      ansible.builtin.include_tasks: lab-haos-proxy.yml
+      when: haos_lab_network is defined
+
     - name: Create Traefik's file-provider directory
       ansible.builtin.file:
         path: "{{ edge_services_directory }}/routes"

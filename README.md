@@ -148,16 +148,37 @@ ansible-playbook -i 1_rpi_setup/ansible/inventory/rebuild-lab.yml \
   1_rpi_setup/ansible/site.yml
 ```
 
-The rebuild inventory uses ACME staging. Find the address with `limactl shell
+The rebuild inventory uses a browser-trusted wildcard certificate. Find the address with `limactl shell
 homelab-rebuild-check ip -4 -brief addr show br0`, then test the services with
 that address and the hostnames `home.olenitut.pp.ua`, `jackett.olenitut.pp.ua`,
 and `torrserver.olenitut.pp.ua`. Dockhand polls the lab branch every two minutes
 and deploys `stacks/apps/compose.yaml`. Change the `homepage.config.revision`
 label together with Homepage config to recreate that container on deployment.
 
-HAOS starts from a checksum-pinned ARM64 disk image and gets a dedicated MAC
-address for DHCP. The first boot starts Home Assistant onboarding. When
-reapplying the playbook, libvirt preserves the guest disk and its NVRAM.
+HAOS starts from a checksum-pinned ARM64 disk image. On the Pi, it uses the
+wired bridge and its own MAC for DHCP. The Lima lab gives it a dedicated
+libvirt subnet because the VZ uplink does not lease an address to the nested
+guest. The HTTPS endpoint is `ha.olenitut.pp.ua` in both cases. Reapplying the
+playbook preserves the guest disk and its NVRAM.
+
+For the HAOS lab owner and proxy test, load `HAOS_LAB_ADMIN_USER` and
+`HAOS_LAB_ADMIN_PASSWORD` from the local `.env`. Once HAOS finishes downloading
+Home Assistant Core, open this SSH tunnel and run the lab settings playbook
+from a second terminal with the same `.env` loaded. Node.js 22 or newer is
+required on the Mac.
+
+```sh
+ssh -F "$HOME/.lima/homelab-rebuild-check/ssh.config" -S none -N \
+  -o ExitOnForwardFailure=yes -L 127.0.0.1:18125:192.168.125.10:80 \
+  lima-homelab-rebuild-check
+
+ansible-playbook -i 1_rpi_setup/ansible/inventory/rebuild-lab.yml \
+  1_rpi_setup/ansible/lab-haos-settings.yml
+```
+
+The settings playbook trusts only the lab socket proxy's IPv4 address. It
+confirms the changes after Home Assistant answers an authenticated request
+through trusted HTTPS.
 
 Renovate checks Compose and the Ansible Docker image pins. The GitHub App must
 be installed for this repository to open update PRs. A published image update

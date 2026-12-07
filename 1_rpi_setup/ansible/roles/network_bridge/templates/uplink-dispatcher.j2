@@ -1,0 +1,15 @@
+#!/bin/sh
+# A running virtual machine keeps the bridge carrier up after Ethernet drops.
+# Change the active profile only. The saved bridge always prefers wired DHCP.
+set -eu
+
+[ "$1" = {{ homelab_bridge_port | quote }} ] || exit 0
+case "$2" in
+  up)
+    nmcli device reapply {{ homelab_bridge_interface | quote }}
+    ;;
+  down)
+    nmcli device modify {{ homelab_bridge_interface | quote }} \
+      ipv4.never-default yes ipv6.never-default yes
+    ;;
+esac

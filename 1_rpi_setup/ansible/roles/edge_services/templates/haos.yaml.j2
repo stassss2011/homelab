@@ -9,4 +9,4 @@ http:
     haos:
       loadBalancer:
         servers:
-          - url: {{ haos_proxy_upstream | to_json }}
+          - url: {{ (edge_services_haos_lab_url | default(haos_proxy_upstream)) | to_json }}

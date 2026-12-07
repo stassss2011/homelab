@@ -16,11 +16,25 @@
       <source file="{{ haos_disk }}"/>
       <target dev="vda" bus="virtio"/>
     </disk>
-    <interface type="bridge">
+    <interface type="{{ 'network' if haos_lab_network is defined else 'bridge' }}">
       <mac address="{{ haos_mac }}"/>
+{% if haos_lab_network is defined %}
+      <source network="{{ haos_lab_network }}"/>
+{% else %}
       <source bridge="{{ haos_bridge }}"/>
+{% endif %}
       <model type="virtio"/>
+      <rom enabled="no"/>
+      <address type="pci" domain="0x0000" bus="0x01" slot="0x00" function="0x0"/>
     </interface>
+    <serial type="pty">
+      <target type="pci-serial" port="0">
+        <model name="pci-serial"/>
+      </target>
+    </serial>
     <console type="pty"/>
+    <channel type="unix">
+      <target type="virtio" name="org.qemu.guest_agent.0"/>
+    </channel>
   </devices>
 </domain>

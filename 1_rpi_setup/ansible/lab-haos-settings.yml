@@ -1,0 +1,27 @@
+---
+- name: Verify Home Assistant and its private HTTPS route in the lab
+  hosts: haos_hosts
+  tasks:
+    - name: Check that this is the lab with a trusted certificate and HAOS route
+      ansible.builtin.assert:
+        that:
+          - homelab_lab_management_interface is defined
+          - homelab_acme_environment == 'production'
+          - haos_proxy_upstream is defined
+
+    - name: Reconcile the lab owner, timezone, and trusted proxy
+      ansible.builtin.command:
+        argv:
+          - node
+          - "{{ playbook_dir }}/../lab/haos-settings.mjs"
+          - "{{ haos_lab_direct_url | default(haos_proxy_upstream) }}"
+          - "https://ha.{{ homelab_service_domain }}/"
+          - "{{ ansible_facts[homelab_lan_interface].ipv4.address }}"
+          - "{{ haos_proxy_trusted_ip | default(ansible_facts[homelab_lan_interface].ipv4.address) }}"
+      delegate_to: localhost
+      environment:
+        HAOS_LAB_ADMIN_USER: "{{ lookup('ansible.builtin.env', 'HAOS_LAB_ADMIN_USER') }}"
+        HAOS_LAB_ADMIN_PASSWORD: "{{ lookup('ansible.builtin.env', 'HAOS_LAB_ADMIN_PASSWORD') }}"
+      no_log: true
+      register: haos_lab_settings
+      changed_when: haos_lab_settings.stdout == 'changed'

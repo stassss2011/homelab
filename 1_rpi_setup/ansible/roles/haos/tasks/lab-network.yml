@@ -1,0 +1,48 @@
+---
+- name: Render a libvirt network for the nested HAOS guest
+  ansible.builtin.copy:
+    dest: "/etc/libvirt/{{ haos_lab_network }}.xml"
+    mode: '0644'
+    content: |
+      <network>
+        <name>{{ haos_lab_network }}</name>
+        <uuid>{{ haos_lab_network | to_uuid }}</uuid>
+        <forward mode="nat"/>
+        <bridge name="virbr-ha"/>
+        <ip address="{{ haos_lab_gateway }}" prefix="24">
+          <dhcp>
+            <host mac="{{ haos_mac }}" name="haos" ip="{{ haos_lab_guest_ip }}"/>
+          </dhcp>
+        </ip>
+      </network>
+  register: haos_lab_network_definition
+
+- name: List the libvirt networks
+  ansible.builtin.command: virsh --connect qemu:///system net-list --all --name
+  register: haos_lab_defined_networks
+  changed_when: false
+
+- name: Define the nested guest network
+  ansible.builtin.command:
+    argv: [virsh, --connect, 'qemu:///system', net-define, "/etc/libvirt/{{ haos_lab_network }}.xml"]
+  when: haos_lab_network_definition.changed or haos_lab_network not in haos_lab_defined_networks.stdout_lines
+
+- name: List the libvirt networks configured to start with the host
+  ansible.builtin.command: virsh --connect qemu:///system net-list --all --autostart --name
+  register: haos_lab_autostart_networks
+  changed_when: false
+
+- name: Enable nested guest network autostart
+  ansible.builtin.command:
+    argv: [virsh, --connect, 'qemu:///system', net-autostart, "{{ haos_lab_network }}"]
+  when: haos_lab_network not in haos_lab_autostart_networks.stdout_lines
+
+- name: List the active libvirt networks
+  ansible.builtin.command: virsh --connect qemu:///system net-list --name
+  register: haos_lab_active_networks
+  changed_when: false
+
+- name: Start the nested guest network
+  ansible.builtin.command:
+    argv: [virsh, --connect, 'qemu:///system', net-start, "{{ haos_lab_network }}"]
+  when: haos_lab_network not in haos_lab_active_networks.stdout_lines

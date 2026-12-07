@@ -10,8 +10,14 @@ all:
       homelab_fallback_profile: homelab-fallback-check
       homelab_lan_interface: br0
       homelab_service_domain: olenitut.pp.ua
-      homelab_acme_environment: staging
+      homelab_acme_environment: production
       homelab_apps_branch: lab/rebuild
+      haos_lab_network: haos-lab
+      haos_lab_gateway: 192.168.125.1
+      haos_lab_guest_ip: 192.168.125.10
+      haos_proxy_upstream: "http://{{ haos_lab_guest_ip }}:80"
+      haos_proxy_trusted_ip: "{{ haos_lab_gateway }}"
+      haos_lab_direct_url: http://127.0.0.1:18125
   children:
     network_hosts:
       hosts:

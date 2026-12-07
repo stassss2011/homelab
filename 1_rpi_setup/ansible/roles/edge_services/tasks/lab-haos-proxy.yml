@@ -1,0 +1,42 @@
+---
+- name: Look up the host address on Traefik's Docker network
+  community.docker.docker_network_info:
+    name: "{{ homelab_proxy_network }}"
+  register: edge_services_proxy_network
+
+- name: Set the HAOS socket address on the Docker bridge
+  ansible.builtin.set_fact:
+    edge_services_haos_lab_url: "http://{{ edge_services_proxy_network.network.IPAM.Config[0].Gateway }}:18123"
+
+- name: Bind the HAOS socket to the Docker bridge address
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/homelab-haos-proxy.socket
+    mode: '0644'
+    content: |
+      [Unit]
+      Requires=docker.service
+      After=docker.service
+
+      [Socket]
+      ListenStream={{ edge_services_haos_lab_url | urlsplit('netloc') }}
+
+      [Install]
+      WantedBy=sockets.target
+  register: edge_services_haos_socket
+
+- name: Forward the private socket to the nested guest
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/homelab-haos-proxy.service
+    mode: '0644'
+    content: |
+      [Service]
+      DynamicUser=yes
+      ExecStart=/usr/lib/systemd/systemd-socket-proxyd --exit-idle-time=20s {{ haos_proxy_upstream | urlsplit('netloc') }}
+  register: edge_services_haos_socket_service
+
+- name: Enable the HAOS socket proxy
+  ansible.builtin.systemd_service:
+    name: homelab-haos-proxy.socket
+    daemon_reload: "{{ edge_services_haos_socket.changed or edge_services_haos_socket_service.changed }}"
+    state: "{{ 'restarted' if edge_services_haos_socket.changed else 'started' }}"
+    enabled: true

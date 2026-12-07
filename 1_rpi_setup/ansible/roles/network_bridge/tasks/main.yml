@@ -13,6 +13,15 @@
       net.ipv4.conf.{{ homelab_bridge_interface }}.ignore_routes_with_linkdown = 1
       net.ipv6.conf.{{ homelab_bridge_interface }}.ignore_routes_with_linkdown = 1
 
+- name: Track the physical uplink even when VM interfaces keep the bridge up
+  ansible.builtin.template:
+    src: uplink-dispatcher.j2
+    dest: /etc/NetworkManager/dispatcher.d/70-homelab-uplink
+    owner: root
+    group: root
+    mode: '0755'
+  when: homelab_fallback_profile is defined
+
 - name: Set up the fallback connection before moving the wired address
   when: homelab_fallback_profile is defined
   block:

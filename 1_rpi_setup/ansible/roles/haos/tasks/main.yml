@@ -27,6 +27,10 @@
     enabled: true
     state: started
 
+- name: Provide DHCP and outbound access for the nested lab guest
+  ansible.builtin.include_tasks: lab-network.yml
+  when: haos_lab_network is defined and not ansible_check_mode
+
 - name: Provision and start the HAOS guest
   when: not ansible_check_mode
   vars:
@@ -51,6 +55,7 @@
     - name: Install the guest disk after checking the extracted image
       ansible.builtin.shell: |
         set -eu
+        umask 077
         xz -dc {{ haos_archive | quote }} > {{ (haos_disk ~ '.partial') | quote }}
         qemu-img check {{ (haos_disk ~ '.partial') | quote }}
         mv -T {{ (haos_disk ~ '.partial') | quote }} {{ haos_disk | quote }}
