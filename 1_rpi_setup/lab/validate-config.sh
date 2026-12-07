@@ -5,6 +5,8 @@ cd "$(dirname "$0")/../.."
 
 printf '%s\n' 'Validating application Compose configuration'
 docker compose -f stacks/apps/compose.yaml config --quiet
+printf '%s\n' 'Validating Renovate Compose configuration'
+RENOVATE_TOKEN=validation-only docker compose -f stacks/renovate/compose.yaml config --quiet
 
 cd 1_rpi_setup/ansible
 for playbook in ./*.yml; do

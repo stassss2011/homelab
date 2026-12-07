@@ -1,0 +1,13 @@
+services:
+  renovate:
+    image: ghcr.io/renovatebot/renovate:45.17.0@sha256:c41c010c288036864f38539a119f333068bc4d015ac2329b5d1e09d7e17ecca8
+    environment:
+      RENOVATE_PLATFORM: github
+      RENOVATE_REPOSITORIES: '["stassss2011/homelab"]'
+      RENOVATE_ONBOARDING: 'false'
+      RENOVATE_REQUIRE_CONFIG: ignored
+      RENOVATE_BASE_BRANCH_PATTERNS: '["lab/rebuild"]'
+      RENOVATE_CONFIG_FILE: /usr/src/app/homelab-policy.json
+      RENOVATE_TOKEN: ${RENOVATE_TOKEN:?Set RENOVATE_TOKEN in the local .env file}
+    volumes:
+      - ../../renovate.json:/usr/src/app/homelab-policy.json:ro

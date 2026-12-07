@@ -236,10 +236,23 @@ sh 1_rpi_setup/lab/validate-config.sh
 sh 1_rpi_setup/lab/check-apps-startup.sh
 ```
 
-Renovate checks Compose and the Ansible Docker image pins. The GitHub App must
-be installed for this repository to open update PRs. A published image update
-still needs review before merging. Reapply Ansible after changing host settings
-or infrastructure image pins. Dockhand applies changes under `stacks/apps`.
+### Run Renovate locally
+
+The Renovate Compose job targets `stassss2011/homelab` and opens update PRs
+against `lab/rebuild`. It reads the checkout's `renovate.json` to check Compose
+image pins, Ansible Docker image pins, and GitHub Actions. Put a fine-grained
+token for this repository in the local `.env` as `RENOVATE_TOKEN`.
+See the [Renovate GitHub permissions guide](https://docs.renovatebot.com/modules/platform/github/#running-using-a-fine-grained-token).
+
+Run from an up-to-date rebuild checkout on a Docker host. The dry run previews
+updates. Omit `--dry-run=full` to create update branches and pull requests.
+
+```sh
+docker compose --env-file .env -f stacks/renovate/compose.yaml run --rm renovate --dry-run=full
+```
+
+Review Renovate PRs before merging them. Reapply Ansible after changing host
+settings or infrastructure image pins. Dockhand applies changes under `stacks/apps`.
 
 ### Discover services from Compose
 
