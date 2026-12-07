@@ -12,28 +12,47 @@ shasum -a 256 -c 1_rpi_setup/raspios-lite-arm64.sha256
 ```
 
 Select the verified archive with **Use custom** in Raspberry Pi Imager and
-select the new SSD. Configure `stas`, SSH public-key access, the fallback
-Wi-Fi profile, and the `Europe/Kyiv` timezone before the first boot. Keep the
-existing SSD available for rollback. See the [lab rebuild](../README.md) for
-the shared Ansible playbooks.
+select the new SSD. Set the hostname to `raspberrypi`, create the `stas`
+user, and configure SSH public-key access and Wi-Fi. Select English and
+`Europe/Kyiv` where Imager offers regional settings. Keep the existing SSD
+available for rollback.
 
 The pinned image ships the CM4 device tree and ARM64 kernel
-`6.18.65+rpt-rpi-v8` with KVM, memory cgroups, and CPU sets built in. After
-the first hardware boot, check that `/dev/kvm` exists and the cgroup v2
-controller list includes `memory`.
+`6.18.65+rpt-rpi-v8` with KVM, memory cgroups, and CPU sets built in. SSH
+into the Pi after the first hardware boot. Check that `/dev/kvm` exists,
+that the cgroup v2 controller list includes `memory`, and that
+NetworkManager lists the Wi-Fi profile created during imaging.
 
 ```sh
+ssh stas@raspberrypi.local
 ls -l /dev/kvm
 cat /sys/fs/cgroup/cgroup.controllers
+nmcli -f NAME,TYPE,DEVICE connection show
 ```
 
-## Review the CM4 inventory
+## Prepare Ansible on the Mac
+
+Run the following from the root of the reviewed checkout. Fill in the
+Dockhand and Pi-hole credentials, ACME email, and Cloudflare DNS token in
+the Git-ignored `.env`. Use the same Dockhand credentials on later runs so
+Ansible can verify login.
+
+```sh
+if [ ! -e .env ]; then install -m 0600 .env.example .env; fi
+ansible-galaxy collection install -r 1_rpi_setup/ansible/requirements.yml
+```
+
+## Review and apply the CM4 inventory
 
 The CM4 inventory assigns the new system to the bridge, container, and HAOS
 plays. Dockhand and the optional Renovate timer track `main`, so merge the
 reviewed rebuild there before applying the inventory. Home Assistant OS
 reuses the router's `192.168.0.10` reservation for `52:54:00:19:fb:1f`.
-The fresh guest serves HTTP on port 80 and Traefik publishes it over HTTPS.
+The fresh guest serves HTTP on port 80. Traefik publishes it over HTTPS.
+
+Review the Wi-Fi profile selection and Home Assistant trusted-proxy setup
+before applying. Home Assistant should trust the Pi's wired IPv4 address on
+`br0`. See the [lab rehearsal](../README.md#rehearse-the-full-rebuild).
 
 List the plays and their targets from the repository root before cutover.
 
@@ -41,6 +60,39 @@ List the plays and their targets from the repository root before cutover.
 ansible-playbook -i 1_rpi_setup/ansible/inventory/cm4.yml \
   1_rpi_setup/ansible/site.yml --list-hosts
 ```
+
+After selecting the deployment commit and confirming the targets, load the
+local `.env` and apply the site playbook from the Mac.
+
+```sh
+set -a
+. ./.env
+set +a
+ansible-playbook -i 1_rpi_setup/ansible/inventory/cm4.yml \
+  1_rpi_setup/ansible/site.yml
+```
+
+## Verify the rebuilt host
+
+1. Reconnect over the wired address and confirm it is assigned to `br0`.
+   Unplug Ethernet and test SSH using the Wi-Fi address. Reconnect Ethernet
+   and confirm the default route returns to `br0`.
+2. Complete Home Assistant onboarding and the reviewed trusted-proxy setup.
+   Give Dockhand time to deploy the Compose apps from Git.
+3. Check all six service names against Pi-hole and open them through trusted
+   HTTPS. Run the existing smoke check with the Pi's wired IPv4 address.
+
+   ```sh
+   pi_ip=$(ssh stas@raspberrypi.local ip -o -4 addr show dev br0 | awk '{split($4, a, "/"); print a[1]}')
+   sh 1_rpi_setup/lab/check-services.sh "$pi_ip"
+   ```
+
+4. Reapply the same Git commit to check convergence. Review `i2c-dev`
+   autoload and apply the fan playbook separately. See the
+   [fan controller procedure](ansible/README.md).
+5. After cutover, follow the reviewed [local Deye setup](../README.md#verify-local-deye-telemetry)
+   and [Renovate setup](../README.md#run-renovate-locally). Confirm the router's
+   internet egress block before joining the Deye logger to the LAN.
 
 ## Archived installation notes
 
