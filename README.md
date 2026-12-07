@@ -167,6 +167,11 @@ Dockhand polls the lab branch every two minutes and deploys
 `stacks/apps/compose.yaml`. Change the `homepage.config.revision` label
 together with Homepage config to recreate that container on deployment.
 
+If a deployment breaks startup, revert the app change on the branch Dockhand
+tracks, wait for its next sync, and rerun the service checks. The lab verified
+that Dockhand reported the startup failure and that deploying the revert
+restored HTTP while preserving the app's named volume.
+
 HAOS starts from a checksum-pinned ARM64 disk image. On the Pi, it uses the
 wired bridge and its own MAC for DHCP. The Lima lab gives it a dedicated
 libvirt subnet because the VZ uplink does not lease an address to the nested
@@ -221,12 +226,14 @@ owns the logger's internet egress policy.
 ### Check Git-managed updates
 
 GitHub Actions validates the Compose configuration and Ansible playbook syntax
-on pushes and pull requests for the rebuild branch. The runner needs no lab
-credentials. Run the same checks locally with Docker Compose and Ansible installed.
+on pushes and pull requests for the rebuild branch. It also starts a fresh
+application stack, sets up the Jackett source in TorrServer, and checks the
+HTTP endpoints. The runner needs no lab credentials.
 
 ```sh
 ansible-galaxy collection install -r 1_rpi_setup/ansible/requirements.yml
 sh 1_rpi_setup/lab/validate-config.sh
+sh 1_rpi_setup/lab/check-apps-startup.sh
 ```
 
 Renovate checks Compose and the Ansible Docker image pins. The GitHub App must

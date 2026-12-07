@@ -26,3 +26,5 @@ jobs:
           ansible-galaxy collection install -r 1_rpi_setup/ansible/requirements.yml
       - name: Validate Compose and Ansible
         run: sh 1_rpi_setup/lab/validate-config.sh
+      - name: Start applications on a disposable Compose network
+        run: sh 1_rpi_setup/lab/check-apps-startup.sh
