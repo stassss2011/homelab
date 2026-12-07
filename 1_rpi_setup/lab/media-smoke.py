@@ -17,7 +17,7 @@ import time
 import uuid
 
 
-LAB = 'homelab-rebuild-check'
+LAB = os.environ.get('HOMELAB_LAB_INSTANCE', 'homelab-rebuild-check')
 HOST = 'torrserver.olenitut.pp.ua'
 
 

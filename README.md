@@ -235,3 +235,5 @@ full video over trusted Traefik HTTPS. It removes the test torrent by hash.
 ```sh
 python3 1_rpi_setup/lab/media-smoke.py
 ```
+
+Set `HOMELAB_LAB_INSTANCE` to target another Lima instance running the stack.
