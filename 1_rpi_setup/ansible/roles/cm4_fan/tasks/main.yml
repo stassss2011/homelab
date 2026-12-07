@@ -85,6 +85,7 @@
 - name: Install the controller and systemd service
   ansible.builtin.apt:
     deb: "/var/cache/cm4-fan-controller_{{ cm4_fan_resolved_release }}-1_arm64.deb"
+    allow_downgrade: "{{ cm4_fan_release != 'latest' }}"
     policy_rc_d: 101
   register: cm4_fan_package
 
