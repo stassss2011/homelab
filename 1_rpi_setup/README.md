@@ -17,6 +17,16 @@ Wi-Fi profile, and the `Europe/Kyiv` timezone before the first boot. Keep the
 existing SSD available for rollback. See the [lab rebuild](../README.md) for
 the shared Ansible playbooks.
 
+The pinned image ships the CM4 device tree and ARM64 kernel
+`6.18.65+rpt-rpi-v8` with KVM, memory cgroups, and CPU sets built in. After
+the first hardware boot, check that `/dev/kvm` exists and the cgroup v2
+controller list includes `memory`.
+
+```sh
+ls -l /dev/kvm
+cat /sys/fs/cgroup/cgroup.controllers
+```
+
 ## Review the CM4 inventory
 
 The CM4 inventory assigns the new system to the bridge, container, and HAOS
@@ -32,7 +42,7 @@ ansible-playbook -i 1_rpi_setup/ansible/inventory/cm4.yml \
   1_rpi_setup/ansible/site.yml --list-hosts
 ```
 
-## Original installation notes
+## Archived installation notes
 
 0. Enable boot from USB SSD via [instruction](.\boot_from_usb_ssd.md)
 1. Download and install [rpi imager](https://github.com/raspberrypi/rpi-imager/releases)
