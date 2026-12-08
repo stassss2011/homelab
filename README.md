@@ -49,7 +49,7 @@ if [ ! -e .env ]; then install -m 0600 .env.example .env; fi
 ```
 
 Fill in `DOCKHAND_ADMIN_USER`, `DOCKHAND_ADMIN_PASSWORD`, and
-`PIHOLE_ADMIN_PASSWORD` with lab credentials. Keep the Dockhand credentials
+`TECHNITIUM_ADMIN_PASSWORD` with lab credentials. Keep the Dockhand credentials
 the same on subsequent runs because Ansible uses them to verify login.
 
 ```sh
@@ -64,24 +64,24 @@ ansible-playbook -i 1_rpi_setup/ansible/inventory/lab.yml \
 The lab inventory selects the VM's LAN interface and the `olenitut.pp.ua`
 domain. Ansible uses the same service names with the Pi's LAN address when
 deployed there. Ansible bootstraps Dockhand and writes the local edge settings
-and secrets. Dockhand deploys Traefik and Pi-hole from
-`stacks/edge/compose.yaml`. Pi-hole serves DNS on TCP and UDP port 53. Traefik serves HTTP
+and secrets. Dockhand deploys Traefik and Technitium from
+`stacks/edge/compose.yaml`. Technitium serves DNS on TCP and UDP port 53. Traefik serves HTTP
 on port 80 and routes by hostname. To test both from the Mac, set `lab_ip` to
 the VM's `lab0` IP.
 
 ```sh
 lab_ip=$(limactl shell homelab-lab ip -o -4 address show dev lab0 | awk '{split($4, a, "/"); print a[1]}')
 dig "@$lab_ip" dockhand.olenitut.pp.ua +short
-dig "@$lab_ip" pihole.olenitut.pp.ua +short
+dig "@$lab_ip" dns.olenitut.pp.ua +short
 curl -I --resolve "dockhand.olenitut.pp.ua:80:$lab_ip" http://dockhand.olenitut.pp.ua/
-curl -I --resolve "pihole.olenitut.pp.ua:80:$lab_ip" http://pihole.olenitut.pp.ua/admin/
+curl -I --resolve "dns.olenitut.pp.ua:80:$lab_ip" http://dns.olenitut.pp.ua/
 ```
 
 For regular browser access by hostname, resolve these names through the VM's
-Pi-hole. Pi-hole leaves DHCP with the router.
-Use the test Chrome launcher to resolve lab hostnames through Pi-hole. It
+Technitium server. The router supplies DHCP.
+Use the test Chrome launcher to resolve lab hostnames through Technitium. It
 opens a separate profile and sends `olenitut.pp.ua` traffic through the VM's
-SSH SOCKS tunnel. The VM uses Pi-hole to resolve those names. Other sites
+SSH SOCKS tunnel. The VM uses Technitium to resolve those names. Other sites
 connect directly from the Mac. Quitting test Chrome or interrupting the
 launcher restores the VM's DNS settings. Rerunning the launcher reconnects
 an existing test Chrome window. The default opens Homepage on the full
@@ -95,7 +95,7 @@ To preview the smaller infrastructure lab, select its VM and start pages.
 
 ```sh
 HOMELAB_LAB_INSTANCE=homelab-lab sh 1_rpi_setup/lab/chrome.sh \
-  https://dockhand.olenitut.pp.ua/login https://pihole.olenitut.pp.ua/admin/login
+  https://dockhand.olenitut.pp.ua/login https://dns.olenitut.pp.ua/
 ```
 
 The lab's existing SSH tunnel also gives you direct Dockhand access at
@@ -111,7 +111,7 @@ ssh -F "$HOME/.lima/homelab-lab/ssh.config" -S none -N \
 Add `ACME_EMAIL` and `CF_DNS_API_TOKEN` to the local `.env`. The token needs
 Zone Read and DNS Edit for the `olenitut.pp.ua` zone. Ansible passes it to
 Traefik as a Compose secret. Traefik requests `*.olenitut.pp.ua` through the
-DNS-01 challenge, and Pi-hole continues to resolve the dashboards privately.
+DNS-01 challenge and uses Technitium for the DNS-01 precheck.
 
 Set `homelab_acme_environment` in the lab inventory to `staging` and apply that
 commit. Staging keeps the HTTP dashboards available and stores its test
@@ -123,9 +123,9 @@ the final inventory.
 
 Traefik keeps its ACME account and certificate keys in the private `acme`
 directory under `/opt/homelab-edge`. Keep that directory with the service's
-encrypted backups when configuring recovery. The first Ansible run after
-moving the edge stack to Git keeps the existing Compose project name and data
-paths so Dockhand can take over without moving Pi-hole data or keys.
+encrypted backups when configuring recovery. The Technitium data directory is
+`/opt/homelab-edge/technitium`. The cutover stops the old Pi-hole service and
+keeps its data directory for rollback.
 
 ### Test the wired bridge and fallback
 
@@ -151,7 +151,7 @@ physical cable-unplug test.
 
 On an Apple M3 or later with macOS 15 or later, start a separate Lima instance
 with nested KVM and a second virtual Ethernet link to simulate Wi-Fi fallback.
-Use the `lab/rebuild` checkout so the playbook and Dockhand track the same code.
+Use the `lab/technitium` checkout so the playbook and Dockhand track the same code.
 
 ```sh
 limactl start --tty=false --name homelab-rebuild-check --nested-virt \
@@ -168,7 +168,7 @@ ansible-playbook -i 1_rpi_setup/ansible/inventory/rebuild-lab.yml \
 ```
 
 The rebuild inventory uses a browser-trusted wildcard certificate. After
-Dockhand deploys the apps and HAOS finishes starting, check Pi-hole DNS and
+Dockhand deploys the apps and HAOS finishes starting, check Technitium DNS and
 trusted HTTPS for all six service hostnames from the Mac.
 
 ```sh
@@ -287,9 +287,12 @@ changes under `stacks/edge` and `stacks/apps`.
 
 For Docker apps, opt in with `traefik.enable: 'true'` and an exact
 `traefik.http.routers.<router>.rule` value such as ``Host(`app.olenitut.pp.ua`)``.
-The DNS timer reads running containers and refreshes their names in Pi-hole
-every 30 seconds. It publishes single-level names in the configured service
-domain. The HAOS file-provider route has its own record.
+The DNS timer reads labels directly from running containers and reconciles
+their records through the Technitium API every 30 seconds. It manages
+single-level names in the service domain. The HAOS file-provider route adds
+its own record. Technitium resolves other names recursively and applies the
+list of blocklists in `homelab_dns_blocklists`, including StevenBlack's hosts
+list from the previous resolver.
 
 Add `homepage.group`, `homepage.name`, and `homepage.href` alongside the
 Traefik labels to make the app appear on Homepage. Its local socket proxy
@@ -297,11 +300,12 @@ allows container-list reads for discovery and status. Home Assistant is a
 libvirt guest and has an explicit Homepage link. Its integrations use native
 LAN discovery on a bridged network.
 
-Homepage shows Traefik routing counts, Pi-hole query statistics, Jackett
+Homepage shows Traefik routing counts, Technitium query statistics, Jackett
 indexer status, app availability, and Docker CPU, memory, and network usage.
 The app icons are served locally from [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons/tree/a3b1928ca23eb004d33577c7473474aeb0d58bef/png).
-Ansible stages Pi-hole's credential and the media setup job shares Jackett's
-instance key in the dashboard's private runtime directory.
+The DNS sync creates a read-only Technitium account for Homepage. The media
+setup job shares Jackett's instance key in the dashboard's private runtime
+directory.
 For Home Assistant entity and automation counts, set `HOMEPAGE_HA_TOKEN`
 in the Git-ignored `.env` and reapply Ansible. The rebuild lab uses
 `HOMEPAGE_HA_LAB_TOKEN`. Use a token from the Home Assistant instance that

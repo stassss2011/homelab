@@ -13,13 +13,13 @@ if [ "$#" -eq 0 ]; then
   set -- "https://home.$domain/"
 fi
 
-dns_ip=$(limactl shell "$lab" -- sudo docker inspect homelab-edge-pihole-1 \
+dns_ip=$(limactl shell "$lab" -- sudo docker inspect homelab-edge-technitium-1 \
   --format '{{(index .NetworkSettings.Networks "homelab-proxy").IPAddress}}')
 bridge=$(limactl shell "$lab" -- ip -o route get "$dns_ip" |
   awk '{ for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); exit } }')
 case "$bridge" in
   br-*) ;;
-  *) printf 'Expected the Pi-hole Docker bridge, got %s\n' "$bridge" >&2; exit 1 ;;
+  *) printf 'Expected the DNS Docker bridge, got %s\n' "$bridge" >&2; exit 1 ;;
 esac
 
 session_dir=$(mktemp -d /tmp/homelab-chrome.XXXXXX)
@@ -63,7 +63,7 @@ if [ -n "$current_dns$current_domain" ]; then
   if [ -r "$resolver_state" ]; then
     previous_resolver=$(cat "$resolver_state")
   fi
-  # Older launchers left no state file. Their exact Pi-hole settings are
+  # Older launchers left no state file. Their exact resolver settings are
   # recognizable on the dedicated Docker bridge.
   if [ "$current_domain" != "~$domain" ] ||
      [ "$(resolver_setting default-route)" != no ] ||

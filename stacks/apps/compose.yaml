@@ -4,7 +4,7 @@ services:
     restart: unless-stopped
     environment:
       HOMEPAGE_ALLOWED_HOSTS: home.olenitut.pp.ua
-      HOMEPAGE_FILE_PIHOLE_KEY: /run/homepage/pihole-password
+      HOMEPAGE_FILE_TECHNITIUM_KEY: /run/homepage/technitium-token
       HOMEPAGE_FILE_JACKETT_KEY: /run/homepage/jackett/key
       HOMEPAGE_FILE_HA_WIDGETS: /run/homepage/home-assistant-widgets.json
       TZ: Europe/Kyiv

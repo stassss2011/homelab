@@ -22,36 +22,31 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks: [proxy]
 
-  pihole:
+  technitium:
     extends:
       file: ${HOMELAB_EDGE_RUNTIME:-/opt/homelab-edge/runtime/compose.yaml}
-      service: pihole
-    image: pihole/pihole:2026.11.0@sha256:66c798d79a95c2691f280329c3611dba1746117c61c9f331907ca35a06a52778
+      service: technitium
+    image: technitium/dns-server:15.6.2@sha256:eb48ac5c135f4ab936b536f74f853d53e15ab39ef37fdbc9598a089b90d9f245
     restart: unless-stopped
     labels:
       dockhand.update: 'false'
       homepage.group: Infrastructure
-      homepage.name: Pi-hole
-      homepage.icon: /icons/pi-hole.png
+      homepage.name: Technitium
+      homepage.icon: mdi-dns
       homepage.description: LAN DNS and filtering
       homepage.weight: '20'
-      homepage.widget.type: pihole
-      homepage.widget.url: http://pihole
-      homepage.widget.version: '6'
-      homepage.widget.key: '{{HOMEPAGE_FILE_PIHOLE_KEY}}'
+      homepage.widget.type: technitium
+      homepage.widget.url: http://technitium:5380
+      homepage.widget.key: '{{HOMEPAGE_FILE_TECHNITIUM_KEY}}'
+      homepage.widget.fields: '["totalQueries","totalRecursive","totalCached","totalBlocked"]'
       traefik.enable: 'true'
-      traefik.http.routers.pihole.entrypoints: web
-      traefik.http.services.pihole.loadbalancer.server.port: '80'
+      traefik.http.routers.dns.entrypoints: web
+      traefik.http.services.dns.loadbalancer.server.port: '5380'
     environment:
-      WEBPASSWORD_FILE: pihole_webpasswd
-      FTLCONF_dhcp_active: 'false'
-      FTLCONF_dns_listeningMode: ALL
-      FTLCONF_dns_upstreams: |-
-        1.1.1.1
-        1.0.0.1
-      FTLCONF_misc_dnsmasq_lines: 'hostsdir=/etc/pihole/service-dns'
+      DNS_SERVER_ADMIN_PASSWORD_FILE: /run/secrets/technitium_admin_password
+      DNS_SERVER_RECURSION: AllowOnlyForPrivateNetworks
     secrets:
-      - pihole_webpasswd
+      - technitium_admin_password
     networks: [proxy]
 
 networks:
@@ -60,7 +55,7 @@ networks:
     external: true
 
 secrets:
-  pihole_webpasswd:
-    file: ${HOMELAB_EDGE_DATA:-/opt/homelab-edge}/pihole-password
+  technitium_admin_password:
+    file: ${HOMELAB_EDGE_DATA:-/opt/homelab-edge}/technitium-password
   cloudflare_dns_token:
     file: ${HOMELAB_EDGE_DATA:-/opt/homelab-edge}/cloudflare-dns-token

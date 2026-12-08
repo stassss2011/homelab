@@ -1,6 +1,8 @@
 ---
 edge_services_directory: /opt/homelab-edge
-pihole_admin_password: "{{ lookup('ansible.builtin.env', 'PIHOLE_ADMIN_PASSWORD') }}"
+technitium_admin_password: "{{ lookup('ansible.builtin.env', 'TECHNITIUM_ADMIN_PASSWORD') }}"
+homelab_dns_blocklists:
+  - https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts
 homelab_acme_environment: disabled
 homelab_https_enabled: "{{ homelab_acme_environment != 'disabled' }}"
 homelab_https_redirect: true
@@ -10,5 +12,5 @@ edge_services_acme_email: "{{ lookup('ansible.builtin.env', 'ACME_EMAIL') }}"
 edge_services_dashboard_routes:
   - service: dockhand
     path: /login
-  - service: pihole
-    path: /admin/login
+  - service: dns
+    path: /

@@ -1,14 +1,11 @@
 ---
-- name: Create the watched DNS records directory
-  ansible.builtin.file:
-    path: "{{ edge_services_directory }}/service-dns"
-    state: directory
-    mode: '0755'
-
-- name: Publish Home Assistant DNS from its file-provider route
+- name: Configure the resolver policy and static Home Assistant name
   ansible.builtin.copy:
-    dest: "{{ edge_services_directory }}/service-dns/haos.hosts"
-    content: "{{ (homelab_lan_ipv4 ~ ' ha.' ~ homelab_service_domain ~ '\n') if haos_proxy_upstream is defined else '' }}"
+    dest: "{{ edge_services_directory }}/dns.json"
+    content: >-
+      {{ {'domain': homelab_service_domain, 'address': homelab_lan_ipv4,
+          'blocklists': homelab_dns_blocklists,
+          'static_names': ['ha.' ~ homelab_service_domain] if haos_proxy_upstream is defined else []} | to_nice_json }}
     mode: '0644'
 
 - name: Install the Docker DNS record sync
@@ -32,7 +29,8 @@
 
         [Service]
         Type=oneshot
-        ExecStart={{ (edge_services_directory ~ '/docker-dns.py') | to_json }} {{ homelab_service_domain | to_json }} {{ homelab_lan_ipv4 | to_json }} {{ (edge_services_directory ~ '/service-dns/docker.hosts') | to_json }}
+        UMask=0077
+        ExecStart={{ (edge_services_directory ~ '/docker-dns.py') | to_json }} {{ (edge_services_directory ~ '/dns.json') | to_json }}
     - extension: timer
       contents: |
         [Unit]

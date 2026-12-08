@@ -22,6 +22,7 @@ services:
       - {{ ('--certificatesresolvers.letsencrypt.acme.email=' ~ edge_services_acme_email) | to_json }}
       - --certificatesresolvers.letsencrypt.acme.storage=/acme/{{ homelab_acme_environment }}.json
       - --certificatesresolvers.letsencrypt.acme.dnschallenge.provider=cloudflare
+      - --certificatesresolvers.letsencrypt.acme.dnschallenge.resolvers=technitium:53
 {% if homelab_acme_environment == 'staging' %}
       - --certificatesresolvers.letsencrypt.acme.caserver=https://acme-staging-v02.api.letsencrypt.org/directory
 {% endif %}
@@ -51,21 +52,21 @@ services:
 {% endif %}
 {% endif %}
 
-  pihole:
+  technitium:
     labels:
-      homelab.pihole-password-revision: '{{ edge_services_pihole_password_file.stat.mtime | default(0) }}'
-      homepage.href: 'https://pihole.{{ homelab_service_domain }}/admin/'
-      traefik.http.routers.pihole.rule: 'Host(`pihole.{{ homelab_service_domain }}`)'
+      homepage.href: '{{ "https" if homelab_https_enabled else "http" }}://dns.{{ homelab_service_domain }}/'
+      traefik.http.routers.dns.rule: 'Host(`dns.{{ homelab_service_domain }}`)'
 {% if homelab_https_enabled %}
-      traefik.http.routers.pihole-https.rule: 'Host(`pihole.{{ homelab_service_domain }}`)'
-      traefik.http.routers.pihole-https.entrypoints: websecure
-      traefik.http.routers.pihole-https.service: pihole
+      traefik.http.routers.dns-https.rule: 'Host(`dns.{{ homelab_service_domain }}`)'
+      traefik.http.routers.dns-https.entrypoints: websecure
+      traefik.http.routers.dns-https.service: dns
 {% endif %}
     environment:
       TZ: {{ homelab_timezone | to_json }}
+      DNS_SERVER_DOMAIN: 'dns.{{ homelab_service_domain }}'
     ports:
       - '{{ homelab_lan_ipv4 }}:53:53/tcp'
       - '{{ homelab_lan_ipv4 }}:53:53/udp'
+      - '127.0.0.1:15380:5380/tcp'
     volumes:
-      - '{{ edge_services_directory }}/pihole:/etc/pihole'
-      - '{{ edge_services_directory }}/service-dns:/etc/pihole/service-dns:ro'
+      - '{{ edge_services_directory }}/technitium:/etc/dns'

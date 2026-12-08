@@ -2,9 +2,9 @@ name: Validate homelab configuration
 
 on:
   push:
-    branches: [main, lab/rebuild]
+    branches: [main, lab/rebuild, lab/technitium]
   pull_request:
-    branches: [main, lab/rebuild]
+    branches: [main, lab/rebuild, lab/technitium]
 
 permissions:
   contents: read

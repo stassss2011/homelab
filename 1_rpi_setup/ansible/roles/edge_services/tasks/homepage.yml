@@ -24,16 +24,6 @@
     mode: '0600'
     force: false
 
-- name: Provide Homepage with the Pi-hole statistics credential
-  ansible.builtin.copy:
-    dest: "{{ edge_services_directory }}/homepage/pihole-password"
-    content: "{{ pihole_admin_password }}"
-    owner: root
-    group: root
-    mode: '0600'
-  no_log: true
-  diff: false
-
 - name: Configure optional Home Assistant statistics
   vars:
     homepage_ha_token: >-

@@ -1,9 +1,0 @@
-- DNS:
-    - Technitium:
-        icon: mdi-dns
-        description: Parallel DNS resolver on port 1053
-        widget:
-          type: technitium
-          url: http://technitium:5380
-          key: '{{HOMEPAGE_FILE_TECHNITIUM_KEY}}'
-          fields: [totalQueries, totalRecursive, totalCached, totalBlocked]

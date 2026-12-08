@@ -24,7 +24,7 @@ check() {
 
 check home /api/services
 check dockhand /api/health
-check pihole /admin/login
+check dns /
 check jackett /health
 check torrserver /echo
 check ha /

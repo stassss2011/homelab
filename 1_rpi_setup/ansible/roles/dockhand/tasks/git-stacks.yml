@@ -48,8 +48,19 @@
           label:
             - com.docker.compose.project=homelab-edge
             - "com.docker.compose.service={{ item }}"
-      loop: [traefik, pihole]
+      loop: [traefik, technitium]
       register: dockhand_edge_services
+
+    - name: Check for the previous edge resolver
+      community.docker.docker_container_info:
+        name: homelab-edge-pihole-1
+      register: dockhand_previous_resolver
+
+    - name: Release port 53 from the previous edge resolver
+      community.docker.docker_container:
+        name: homelab-edge-pihole-1
+        state: stopped
+      when: dockhand_previous_resolver.exists
 
     - name: Reconcile the edge stack
       ansible.builtin.include_tasks: git-stack.yml

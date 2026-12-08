@@ -1,5 +1,5 @@
 ---
-- name: Create the Traefik and Pi-hole project directory
+- name: Create the Traefik and Technitium project directory
   ansible.builtin.file:
     path: "{{ edge_services_directory }}"
     state: directory
@@ -11,15 +11,15 @@
 - name: Prepare credentials for the Homepage integrations
   ansible.builtin.import_tasks: homepage.yml
 
-- name: Write the Pi-hole admin password as a Compose secret
+- name: Write the Technitium admin password as a Compose secret
   ansible.builtin.copy:
-    dest: "{{ edge_services_directory }}/pihole-password"
-    content: "{{ pihole_admin_password }}\n"
+    dest: "{{ edge_services_directory }}/technitium-password"
+    content: "{{ technitium_admin_password }}\n"
     owner: root
     group: root
     mode: '0600'
   no_log: true
-  register: edge_services_pihole_secret
+  register: edge_services_technitium_secret
 
 - name: Create private storage for ACME accounts and keys
   ansible.builtin.file:
@@ -40,12 +40,6 @@
   no_log: true
   register: edge_services_cloudflare_secret
   when: homelab_https_enabled
-
-- name: Read the Pi-hole secret's file timestamp
-  ansible.builtin.stat:
-    path: "{{ edge_services_directory }}/pihole-password"
-    get_checksum: false
-  register: edge_services_pihole_password_file
 
 - name: Read the Cloudflare secret's file timestamp
   ansible.builtin.stat:
@@ -95,7 +89,7 @@
     modification_time: preserve
   when: >-
     docker_engine_install.changed or edge_services_runtime.changed or
-    edge_services_pihole_secret.changed or edge_services_cloudflare_secret.changed
+    edge_services_technitium_secret.changed or edge_services_cloudflare_secret.changed
 
 - name: Check whether an edge redeploy is pending
   ansible.builtin.stat:

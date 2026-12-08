@@ -26,8 +26,8 @@
         that:
           - dockhand_admin_user | trim | length > 0
           - dockhand_admin_password | length >= 8
-          - pihole_admin_password | length >= 8
-        fail_msg: Export DOCKHAND_ADMIN_USER, DOCKHAND_ADMIN_PASSWORD, and PIHOLE_ADMIN_PASSWORD before running this playbook.
+          - technitium_admin_password | length >= 8
+        fail_msg: Export DOCKHAND_ADMIN_USER, DOCKHAND_ADMIN_PASSWORD, and TECHNITIUM_ADMIN_PASSWORD before running this playbook.
 
     - name: Check the selected ACME environment
       ansible.builtin.assert:

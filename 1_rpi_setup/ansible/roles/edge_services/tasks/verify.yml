@@ -1,13 +1,18 @@
 ---
-- name: Publish the current local service DNS records
-  ansible.builtin.command:
-    argv:
-      - "{{ edge_services_directory }}/docker-dns.py"
-      - "{{ homelab_service_domain }}"
-      - "{{ homelab_lan_ipv4 }}"
-      - "{{ edge_services_directory }}/service-dns/docker.hosts"
-  register: edge_services_dns_sync
-  changed_when: edge_services_dns_sync.stdout == 'changed'
+- name: Wait for the local Technitium API
+  ansible.builtin.uri:
+    url: http://127.0.0.1:15380/api/dnsClient/healthCheck
+    use_proxy: false
+  register: edge_services_dns_health
+  until: edge_services_dns_health.json.status | default('') == 'ok'
+  retries: 30
+  delay: 2
+
+- name: Publish current service records through the DNS sync unit
+  ansible.builtin.systemd_service:
+    name: homelab-service-dns.service
+    state: started
+  changed_when: false
 
 - name: Wait for HTTP routing or the production HTTPS redirect
   vars:

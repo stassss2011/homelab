@@ -11,7 +11,7 @@ all:
       homelab_lan_interface: br0
       homelab_service_domain: olenitut.pp.ua
       homelab_acme_environment: production
-      homelab_apps_branch: lab/rebuild
+      homelab_apps_branch: lab/technitium
       haos_lab_network: haos-lab
       haos_lab_gateway: 192.168.125.1
       haos_lab_guest_ip: 192.168.125.10

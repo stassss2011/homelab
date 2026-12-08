@@ -33,7 +33,7 @@ nmcli -f NAME,TYPE,DEVICE connection show
 ## Prepare Ansible on the Mac
 
 Run the following from the root of the reviewed checkout. Fill in the
-Dockhand and Pi-hole credentials, ACME email, and Cloudflare DNS token in
+Dockhand and Technitium credentials, ACME email, and Cloudflare DNS token in
 the Git-ignored `.env`. Use the same Dockhand credentials on later runs so
 Ansible can verify login.
 
@@ -84,7 +84,7 @@ ansible-playbook -i 1_rpi_setup/ansible/inventory/cm4.yml \
    X-Forwarded-For** and add the Pi's wired `br0` IPv4 address to **Trusted
    proxies**. Save and confirm the settings after Home Assistant restarts.
    See the [Home Assistant reverse proxy documentation](https://www.home-assistant.io/integrations/http/#reverse-proxies).
-3. Check all six service names against Pi-hole and open them through trusted
+3. Check all six service names against Technitium and open them through trusted
    HTTPS. Run the existing smoke check with the Pi's wired IPv4 address.
 
    ```sh

@@ -37,7 +37,7 @@ cp -R stacks/apps "$work/apps"
 export HOMELAB_HOMEPAGE_DATA="$work/homepage-data"
 mkdir -p "$HOMELAB_HOMEPAGE_DATA/jackett"
 chmod 0777 "$HOMELAB_HOMEPAGE_DATA/jackett"
-touch "$HOMELAB_HOMEPAGE_DATA/jackett/key" "$HOMELAB_HOMEPAGE_DATA/pihole-password"
+touch "$HOMELAB_HOMEPAGE_DATA/jackett/key" "$HOMELAB_HOMEPAGE_DATA/technitium-token"
 printf '[]\n' > "$HOMELAB_HOMEPAGE_DATA/home-assistant-widgets.json"
 compose up --detach --wait --wait-timeout 120 homepage jackett torrserver
 compose run --rm --no-deps media-setup
