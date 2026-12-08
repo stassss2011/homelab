@@ -1,10 +1,10 @@
 ---
 - name: Wait for the local Technitium API
   ansible.builtin.uri:
-    url: http://127.0.0.1:15380/api/dnsClient/healthCheck
+    url: http://127.0.0.1:15380/
     use_proxy: false
   register: edge_services_dns_health
-  until: edge_services_dns_health.json.status | default('') == 'ok'
+  until: edge_services_dns_health.status == 200
   retries: 30
   delay: 2
 

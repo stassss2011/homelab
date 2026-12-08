@@ -30,6 +30,7 @@
         [Service]
         Type=oneshot
         UMask=0077
+        ExecCondition=/usr/bin/curl --noproxy '*' --fail --silent --max-time 3 --output /dev/null http://127.0.0.1:15380/
         ExecStart={{ (edge_services_directory ~ '/docker-dns.py') | to_json }} {{ (edge_services_directory ~ '/dns.json') | to_json }}
     - extension: timer
       contents: |
