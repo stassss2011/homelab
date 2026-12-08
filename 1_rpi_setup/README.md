@@ -50,9 +50,10 @@ reviewed rebuild there before applying the inventory. Home Assistant OS
 reuses the router's `192.168.0.10` reservation for `52:54:00:19:fb:1f`.
 The fresh guest serves HTTP on port 80. Traefik publishes it over HTTPS.
 
-Review the Wi-Fi profile selection and Home Assistant trusted-proxy setup
-before applying. Home Assistant should trust the Pi's wired IPv4 address on
-`br0`. See the [lab rehearsal](../README.md#rehearse-the-full-rebuild).
+The CM4 inventory selects the only saved Wi-Fi profile for SSH fallback. If
+there are no saved Wi-Fi profiles, configure Wi-Fi during imaging. If there are
+several, set `homelab_fallback_profile` to the intended profile name in the
+inventory. Ansible checks this before moving Ethernet to `br0`.
 
 List the plays and their targets from the repository root before cutover.
 
@@ -77,8 +78,12 @@ ansible-playbook -i 1_rpi_setup/ansible/inventory/cm4.yml \
 1. Reconnect over the wired address and confirm it is assigned to `br0`.
    Unplug Ethernet and test SSH using the Wi-Fi address. Reconnect Ethernet
    and confirm the default route returns to `br0`.
-2. Complete Home Assistant onboarding and the reviewed trusted-proxy setup.
-   Give Dockhand time to deploy the Compose apps from Git.
+2. Give Dockhand time to deploy the Compose apps from Git. When ready to set up
+   Home Assistant, open `http://192.168.0.10/` and create the owner account.
+   Under **Settings → System → Network → HTTP server**, enable **Trust
+   X-Forwarded-For** and add the Pi's wired `br0` IPv4 address to **Trusted
+   proxies**. Save and confirm the settings after Home Assistant restarts.
+   See the [Home Assistant reverse proxy documentation](https://www.home-assistant.io/integrations/http/#reverse-proxies).
 3. Check all six service names against Pi-hole and open them through trusted
    HTTPS. Run the existing smoke check with the Pi's wired IPv4 address.
 
@@ -87,9 +92,9 @@ ansible-playbook -i 1_rpi_setup/ansible/inventory/cm4.yml \
    sh 1_rpi_setup/lab/check-services.sh "$pi_ip"
    ```
 
-4. Reapply the same Git commit to check convergence. Review `i2c-dev`
-   autoload and apply the fan playbook separately. See the
-   [fan controller procedure](ansible/README.md).
+4. Reapply the same Git commit to check convergence. Apply the fan playbook
+   separately. It loads `i2c-dev` immediately and configures it to load at
+   boot. See the [fan controller procedure](ansible/README.md).
 5. After cutover, follow the reviewed [local Deye setup](../README.md#verify-local-deye-telemetry)
    and [Renovate setup](../README.md#run-renovate-locally). Confirm the router's
    internet egress block before joining the Deye logger to the LAN.

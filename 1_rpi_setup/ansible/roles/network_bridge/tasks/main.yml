@@ -5,6 +5,30 @@
     enabled: true
     state: started
 
+- name: Select the single saved Wi-Fi profile for fallback SSH
+  when: homelab_autoselect_wifi_fallback | bool and homelab_fallback_profile is not defined
+  vars:
+    network_bridge_wifi_uuids: >-
+      {{ network_bridge_profiles.stdout_lines | select('match', '^802-11-wireless:')
+         | map('regex_replace', '^802-11-wireless:', '') | list }}
+  block:
+    - name: List NetworkManager profile types and UUIDs
+      ansible.builtin.command: nmcli --terse --fields TYPE,UUID connection show
+      register: network_bridge_profiles
+      changed_when: false
+      check_mode: false
+
+    - name: Require one saved Wi-Fi profile
+      ansible.builtin.assert:
+        that: network_bridge_wifi_uuids | length == 1
+        fail_msg: >-
+          Found {{ network_bridge_wifi_uuids | length }} saved Wi-Fi profiles.
+          Configure Wi-Fi during imaging or choose a saved profile with homelab_fallback_profile in inventory.
+
+    - name: Remember the selected Wi-Fi profile UUID
+      ansible.builtin.set_fact:
+        network_bridge_fallback_uuid: "{{ network_bridge_wifi_uuids | first }}"
+
 - name: Persist the bridge policy for link-down routes
   ansible.builtin.copy:
     dest: /etc/sysctl.d/70-homelab-bridge.conf
@@ -20,10 +44,15 @@
     owner: root
     group: root
     mode: '0755'
-  when: homelab_fallback_profile is defined
+  when: homelab_fallback_profile is defined or homelab_autoselect_wifi_fallback | bool
 
 - name: Set up the fallback connection before moving the wired address
-  when: homelab_fallback_profile is defined
+  when: homelab_fallback_profile is defined or homelab_autoselect_wifi_fallback | bool
+  vars:
+    network_bridge_fallback_selector: "{{ 'id' if homelab_fallback_profile is defined else 'uuid' }}"
+    network_bridge_fallback_field: "{{ 'NAME' if homelab_fallback_profile is defined else 'UUID' }}"
+    network_bridge_fallback_connection: >-
+      {{ homelab_fallback_profile if homelab_fallback_profile is defined else network_bridge_fallback_uuid }}
   block:
     - name: Read the fallback profile's autoconnect and route preferences
       ansible.builtin.command:
@@ -33,8 +62,8 @@
           - connection.autoconnect,ipv4.route-metric,ipv6.route-metric
           - connection
           - show
-          - id
-          - "{{ homelab_fallback_profile }}"
+          - "{{ network_bridge_fallback_selector }}"
+          - "{{ network_bridge_fallback_connection }}"
       environment:
         LC_ALL: C
       register: network_bridge_fallback_preferences
@@ -49,8 +78,8 @@
           - nmcli
           - connection
           - modify
-          - id
-          - "{{ homelab_fallback_profile }}"
+          - "{{ network_bridge_fallback_selector }}"
+          - "{{ network_bridge_fallback_connection }}"
           - connection.autoconnect
           - 'yes'
           - ipv4.route-metric
@@ -61,7 +90,8 @@
       register: network_bridge_fallback_update
 
     - name: List active NetworkManager profiles
-      ansible.builtin.command: nmcli --escape no --get-values NAME connection show --active
+      ansible.builtin.command:
+        argv: [nmcli, --escape, 'no', --get-values, "{{ network_bridge_fallback_field }}", connection, show, --active]
       register: network_bridge_active_profiles
       changed_when: false
       check_mode: false
@@ -74,11 +104,11 @@
           - '45'
           - connection
           - up
-          - id
-          - "{{ homelab_fallback_profile }}"
+          - "{{ network_bridge_fallback_selector }}"
+          - "{{ network_bridge_fallback_connection }}"
       when: >-
         network_bridge_fallback_update.changed or
-        homelab_fallback_profile not in network_bridge_active_profiles.stdout_lines
+        network_bridge_fallback_connection not in network_bridge_active_profiles.stdout_lines
 
 - name: Set up the wired NetworkManager profiles
   vars:

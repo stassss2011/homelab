@@ -15,7 +15,8 @@ ansible-playbook -i inventory/cm4.yml fan.yml
 The CM4 inventory pins the version and the package SHA-256 in Git. For an
 upgrade or rollback, update both together in the inventory and apply that
 commit. The playbook uses the committed checksum to verify the downloaded
-package.
+package. With `cm4_fan_load_i2c_dev` enabled in the CM4 inventory, Ansible loads
+`i2c-dev` and configures it to load on each boot.
 
 For ad hoc installs, `ansible-playbook -i 'raspberrypi.local,' -u stas fan.yml`
 resolves the latest stable release and verifies it against the release's

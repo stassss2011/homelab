@@ -136,9 +136,10 @@ limactl shell homelab-network-check ip -4 route show default
 
 The shared bridge role keeps the wired MAC on `br0`. Ethernet uses route
 metric 100 and the connected fallback uses 600. The kernel skips the bridge's
-routes when its wired port loses carrier. On the CM4, select the Wi-Fi profile
-created during OS setup as `homelab_fallback_profile`, and verify the router's
-DHCP reservation and Wi-Fi SSH with a physical cable-unplug test.
+routes when its wired port loses carrier. The CM4 inventory automatically
+selects the single saved Wi-Fi profile. Set `homelab_fallback_profile` if you
+have several. Verify the router's DHCP reservation and Wi-Fi SSH with a
+physical cable-unplug test.
 
 ### Rehearse the full rebuild
 

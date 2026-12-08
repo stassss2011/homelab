@@ -5,6 +5,7 @@ all:
       ansible_user: stas
       ansible_python_interpreter: /usr/bin/python3
       homelab_bridge_port: eth0
+      homelab_autoselect_wifi_fallback: true
       homelab_lan_interface: br0
       homelab_service_domain: olenitut.pp.ua
       homelab_acme_environment: production
@@ -12,6 +13,7 @@ all:
       haos_mac: '52:54:00:19:fb:1f'
       haos_proxy_upstream: http://192.168.0.10:80
       cm4_fan_release: "0.1.1"
+      cm4_fan_load_i2c_dev: true
       cm4_fan_package_sha256: "1985af210764118093c46aae012cab962f995185f03b2d30d24f37ab06b55e35"
   children:
     network_hosts:

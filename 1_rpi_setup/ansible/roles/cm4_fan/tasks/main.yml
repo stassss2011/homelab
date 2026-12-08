@@ -36,6 +36,26 @@
       - cm4_fan_package_sha256 is match('^[0-9a-f]{64}$')
   when: cm4_fan_package_sha256 | length > 0
 
+- name: Make I²C devices available to the fan controller
+  when: cm4_fan_load_i2c_dev | bool
+  block:
+    - name: Load i2c-dev at boot
+      ansible.builtin.copy:
+        dest: /etc/modules-load.d/cm4-fan-controller.conf
+        owner: root
+        group: root
+        mode: '0644'
+        content: "i2c-dev\n"
+
+    - name: Check whether i2c-dev is already loaded
+      ansible.builtin.stat:
+        path: /sys/module/i2c_dev
+      register: cm4_fan_i2c_module
+
+    - name: Load i2c-dev for this boot
+      ansible.builtin.command: /usr/sbin/modprobe i2c-dev
+      when: not cm4_fan_i2c_module.stat.exists
+
 - name: Check the I²C device and boot settings
   ansible.builtin.stat:
     path: "/dev/i2c-{{ cm4_fan_bus }}"
