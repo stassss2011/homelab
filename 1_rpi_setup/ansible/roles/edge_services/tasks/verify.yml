@@ -1,0 +1,58 @@
+---
+- name: Publish the current local service DNS records
+  ansible.builtin.command:
+    argv:
+      - "{{ edge_services_directory }}/docker-dns.py"
+      - "{{ homelab_service_domain }}"
+      - "{{ homelab_lan_ipv4 }}"
+      - "{{ edge_services_directory }}/service-dns/docker.hosts"
+  register: edge_services_dns_sync
+  changed_when: edge_services_dns_sync.stdout == 'changed'
+
+- name: Wait for HTTP routing or the production HTTPS redirect
+  vars:
+    edge_services_http_statuses: "{{ [301, 308] if edge_services_redirect_http else [200] }}"
+  ansible.builtin.uri:
+    url: "http://{{ homelab_lan_ipv4 }}{{ item.path }}"
+    headers:
+      Host: "{{ item.service }}.{{ homelab_service_domain }}"
+    use_proxy: false
+    follow_redirects: none
+    status_code: "{{ edge_services_http_statuses }}"
+  loop: "{{ edge_services_dashboard_routes }}"
+  register: edge_services_http_probe
+  until: edge_services_http_probe.status in edge_services_http_statuses
+  retries: 12
+  delay: 2
+  when: not ansible_check_mode
+
+- name: Wait for browser-trusted HTTPS on both dashboards
+  vars:
+    edge_services_probe_hostname: "{{ item.service }}.{{ homelab_service_domain }}"
+  ansible.builtin.command:
+    argv:
+      - curl
+      - --fail
+      - --silent
+      - --show-error
+      - --max-time
+      - '8'
+      - --output
+      - /dev/null
+      - --noproxy
+      - '*'
+      - --resolve
+      - "{{ edge_services_probe_hostname }}:443:{{ homelab_lan_ipv4 }}"
+      - "https://{{ edge_services_probe_hostname }}{{ item.path }}"
+  loop: "{{ edge_services_dashboard_routes }}"
+  register: edge_services_https_probe
+  changed_when: false
+  until: edge_services_https_probe.rc == 0
+  retries: 24
+  delay: 5
+  when: homelab_acme_environment == 'production' and not ansible_check_mode
+
+- name: Clear the pending edge redeploy after verification
+  ansible.builtin.file:
+    path: "{{ edge_services_directory }}/runtime/deploy-pending"
+    state: absent

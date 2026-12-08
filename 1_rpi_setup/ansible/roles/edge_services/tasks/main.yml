@@ -38,11 +38,18 @@
   register: edge_services_cloudflare_secret
   when: homelab_https_enabled
 
-- name: Render the Traefik and Pi-hole Compose project
+- name: Create the directory for host-specific Compose settings
+  ansible.builtin.file:
+    path: "{{ edge_services_directory }}/runtime"
+    state: directory
+    mode: '0755'
+
+- name: Render the host-specific Compose settings
   ansible.builtin.template:
-    src: compose.yaml.j2
-    dest: "{{ edge_services_directory }}/compose.yaml"
+    src: runtime.yaml.j2
+    dest: "{{ edge_services_directory }}/runtime/compose.yaml"
     mode: '0644'
+  register: edge_services_runtime
 
 - name: Configure the Home Assistant reverse proxy
   when: haos_proxy_upstream is defined
@@ -63,66 +70,18 @@
         dest: "{{ edge_services_directory }}/routes/haos.yaml"
         mode: '0644'
 
-- name: Start Traefik and Pi-hole
-  community.docker.docker_compose_v2:
-    project_src: "{{ edge_services_directory }}"
-    state: present
-    pull: missing
-    recreate: >-
-      {{ 'always' if (docker_engine_install.changed or edge_services_pihole_secret.changed or
-                      edge_services_cloudflare_secret.changed) else 'auto' }}
-    wait: true
-    wait_timeout: 120
+- name: Request an edge redeploy when local inputs change
+  ansible.builtin.file:
+    path: "{{ edge_services_directory }}/runtime/deploy-pending"
+    state: touch
+    mode: '0644'
+    access_time: preserve
+    modification_time: preserve
+  when: >-
+    docker_engine_install.changed or edge_services_runtime.changed or
+    edge_services_pihole_secret.changed or edge_services_cloudflare_secret.changed
 
-- name: Publish the current local service DNS records
-  ansible.builtin.command:
-    argv:
-      - "{{ edge_services_directory }}/docker-dns.py"
-      - "{{ homelab_service_domain }}"
-      - "{{ homelab_lan_ipv4 }}"
-      - "{{ edge_services_directory }}/service-dns/docker.hosts"
-  register: edge_services_dns_sync
-  changed_when: edge_services_dns_sync.stdout == 'changed'
-
-- name: Wait for HTTP routing or the production HTTPS redirect
-  vars:
-    edge_services_http_statuses: "{{ [301, 308] if edge_services_redirect_http else [200] }}"
-  ansible.builtin.uri:
-    url: "http://{{ homelab_lan_ipv4 }}{{ item.path }}"
-    headers:
-      Host: "{{ item.service }}.{{ homelab_service_domain }}"
-    use_proxy: false
-    follow_redirects: none
-    status_code: "{{ edge_services_http_statuses }}"
-  loop: "{{ edge_services_dashboard_routes }}"
-  register: edge_services_http_probe
-  until: edge_services_http_probe.status in edge_services_http_statuses
-  retries: 12
-  delay: 2
-  when: not ansible_check_mode
-
-- name: Wait for browser-trusted HTTPS on both dashboards
-  vars:
-    edge_services_probe_hostname: "{{ item.service }}.{{ homelab_service_domain }}"
-  ansible.builtin.command:
-    argv:
-      - curl
-      - --fail
-      - --silent
-      - --show-error
-      - --max-time
-      - '8'
-      - --output
-      - /dev/null
-      - --noproxy
-      - '*'
-      - --resolve
-      - "{{ edge_services_probe_hostname }}:443:{{ homelab_lan_ipv4 }}"
-      - "https://{{ edge_services_probe_hostname }}{{ item.path }}"
-  loop: "{{ edge_services_dashboard_routes }}"
-  register: edge_services_https_probe
-  changed_when: false
-  until: edge_services_https_probe.rc == 0
-  retries: 24
-  delay: 5
-  when: homelab_acme_environment == 'production' and not ansible_check_mode
+- name: Check whether an edge redeploy is pending
+  ansible.builtin.stat:
+    path: "{{ edge_services_directory }}/runtime/deploy-pending"
+  register: edge_services_deploy_pending

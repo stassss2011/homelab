@@ -1,0 +1,59 @@
+---
+- name: Configure the stack's Git source and schedule
+  vars:
+    dockhand_stack: "{{ dockhand_git_stacks.json | selectattr('stackName', 'equalto', dockhand_stack_name) | first | default({}) }}"
+    dockhand_stack_settings:
+      branch: "{{ dockhand_stack_branch }}"
+      composePath: "{{ dockhand_stack_path }}"
+      autoUpdate: true
+      autoUpdateSchedule: custom
+      autoUpdateCron: "{{ dockhand_apps_cron }}"
+  block:
+    - name: Register the Git stack and start polling
+      ansible.builtin.uri:
+        url: "{{ dockhand_api }}/git/stacks"
+        method: POST
+        headers: "{{ dockhand_headers }}"
+        body: >-
+          {{ dockhand_stack_settings | combine({
+            'stackName': dockhand_stack_name,
+            'environmentId': dockhand_environment_id | int,
+            'repositoryId': (dockhand_repo_created.json if dockhand_repo_created is changed else dockhand_homelab_repository).id | int,
+            'takeOverExternalStack': dockhand_stack_takeover | default(false)
+          }) }}
+        status_code: [200, 201]
+      when: not dockhand_stack
+      register: dockhand_stack_created
+      changed_when: true
+
+    - name: Reconcile the Git stack branch and schedule
+      ansible.builtin.uri:
+        url: "{{ dockhand_api }}/git/stacks/{{ dockhand_stack.id }}"
+        method: PUT
+        headers: "{{ dockhand_headers }}"
+        body: "{{ dockhand_stack_settings }}"
+      when:
+        - dockhand_stack | length > 0
+        - >-
+          dockhand_stack.branch | default('') != dockhand_stack_branch or
+          dockhand_stack.composePath != dockhand_stack_path or
+          not dockhand_stack.autoUpdate or
+          dockhand_stack.autoUpdateSchedule != dockhand_stack_settings.autoUpdateSchedule or
+          dockhand_stack.autoUpdateCron != dockhand_apps_cron
+      register: dockhand_stack_updated
+      changed_when: true
+
+    - name: Deploy the edge stack and wait for Dockhand to finish
+      ansible.builtin.uri:
+        url: "{{ dockhand_api }}/git/stacks/{{ (dockhand_stack_created.json if dockhand_stack_created is changed else dockhand_stack).id }}/deploy"
+        method: POST
+        headers: "{{ dockhand_headers | combine({'Accept': 'application/json'}) }}"
+        timeout: 300
+      register: dockhand_stack_deploy
+      changed_when: dockhand_stack_deploy.json.success | default(false)
+      failed_when: not (dockhand_stack_deploy.json.success | default(false))
+      when:
+        - dockhand_stack_sync_now | default(false)
+        - >-
+          dockhand_stack_created is changed or dockhand_stack_updated is changed or
+          edge_services_deploy_pending.stat.exists or dockhand_stack.syncStatus | default('') != 'synced'

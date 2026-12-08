@@ -63,7 +63,9 @@ ansible-playbook -i 1_rpi_setup/ansible/inventory/lab.yml \
 
 The lab inventory selects the VM's LAN interface and the `olenitut.pp.ua`
 domain. Ansible uses the same service names with the Pi's LAN address when
-deployed there. Pi-hole serves DNS on TCP and UDP port 53. Traefik serves HTTP
+deployed there. Ansible bootstraps Dockhand and writes the local edge settings
+and secrets. Dockhand deploys Traefik and Pi-hole from
+`stacks/edge/compose.yaml`. Pi-hole serves DNS on TCP and UDP port 53. Traefik serves HTTP
 on port 80 and routes by hostname. To test both from the Mac, set `lab_ip` to
 the VM's `lab0` IP.
 
@@ -119,7 +121,9 @@ the final inventory.
 
 Traefik keeps its ACME account and certificate keys in the private `acme`
 directory under `/opt/homelab-edge`. Keep that directory with the service's
-encrypted backups when configuring recovery.
+encrypted backups when configuring recovery. The first Ansible run after
+moving the edge stack to Git keeps the existing Compose project name and data
+paths so Dockhand can take over without moving Pi-hole data or keys.
 
 ### Test the wired bridge and fallback
 
@@ -170,8 +174,9 @@ lab_ip=$(limactl shell homelab-rebuild-check ip -o -4 address show dev br0 | awk
 sh 1_rpi_setup/lab/check-services.sh "$lab_ip"
 ```
 
-Dockhand polls the lab branch every two minutes and deploys
-`stacks/apps/compose.yaml`. Change the `homepage.config.revision` label
+Dockhand polls the lab branch every two minutes. It deploys the edge services
+from `stacks/edge/compose.yaml` and Homepage, Jackett, and TorrServer from
+`stacks/apps/compose.yaml` as separate projects. Change the `homepage.config.revision` label
 together with Homepage config to recreate that container on deployment.
 
 If a deployment breaks startup, revert the app change on the branch Dockhand
@@ -252,7 +257,7 @@ sh 1_rpi_setup/lab/check-apps-startup.sh
 
 The Renovate Compose job targets `stassss2011/homelab` and opens update PRs
 against `lab/rebuild`. It reads the checkout's `renovate.json` to check Compose
-image pins, Ansible Docker image pins, and GitHub Actions.
+image pins, the Ansible-managed Dockhand image pin, and GitHub Actions.
 
 Register a private GitHub App you own and install it on `homelab` only. Keep
 its PEM outside the checkout. Set `RENOVATE_APP_CLIENT_ID` and the absolute
@@ -273,7 +278,8 @@ Pi and reconcile its inventory. The installed systemd timer runs daily at
 `journalctl -u homelab-renovate.service`.
 
 Review Renovate PRs before merging them. Reapply Ansible after changing host
-settings or infrastructure image pins. Dockhand applies changes under `stacks/apps`.
+settings, local edge settings, or the Dockhand image pin. Dockhand applies
+changes under `stacks/edge` and `stacks/apps`.
 
 ### Discover services from Compose
 

@@ -45,7 +45,7 @@ ansible-galaxy collection install -r 1_rpi_setup/ansible/requirements.yml
 ## Review and apply the CM4 inventory
 
 The CM4 inventory assigns the new system to the bridge, container, and HAOS
-plays. Dockhand and the optional Renovate timer track `main`, so merge the
+plays. Dockhand's edge and app stacks and the optional Renovate timer track `main`, so merge the
 reviewed rebuild there before applying the inventory. Home Assistant OS
 reuses the router's `192.168.0.10` reservation for `52:54:00:19:fb:1f`.
 The fresh guest serves HTTP on port 80. Traefik publishes it over HTTPS.

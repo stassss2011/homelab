@@ -45,5 +45,11 @@
   roles:
     - regional_settings
     - docker_engine
-    - dockhand
     - edge_services
+    - dockhand
+  post_tasks:
+    - name: Verify the Git-managed edge services
+      ansible.builtin.include_role:
+        name: edge_services
+        tasks_from: verify
+      when: not ansible_check_mode

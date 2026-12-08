@@ -20,11 +20,14 @@ services:
       TZ: {{ homelab_timezone | to_json }}
       DATA_DIR: {{ (dockhand_directory ~ '/data') | to_json }}
       PGID: {{ (dockhand_docker_socket.stat.gid | string) | to_json }}
+      HOMELAB_EDGE_RUNTIME: {{ (edge_services_directory ~ '/runtime/compose.yaml') | to_json }}
+      HOMELAB_EDGE_DATA: {{ edge_services_directory | to_json }}
     ports:
       - '127.0.0.1:3000:3000'
     volumes:
       - '/var/run/docker.sock:/var/run/docker.sock'
       - {{ (dockhand_directory ~ '/data:' ~ dockhand_directory ~ '/data') | to_json }}
+      - {{ (edge_services_directory ~ '/runtime:' ~ edge_services_directory ~ '/runtime:ro') | to_json }}
     networks:
       - proxy
 

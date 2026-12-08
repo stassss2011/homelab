@@ -1,9 +1,5 @@
 services:
   traefik:
-    image: {{ traefik_image }}
-    restart: unless-stopped
-    labels:
-      dockhand.update: 'false'
     command:
       - --entrypoints.web.address=:80
       - --providers.docker.exposedbydefault=false
@@ -37,29 +33,20 @@ services:
     secrets:
       - cloudflare_dns_token
 {% endif %}
+{% if haos_proxy_upstream is defined or homelab_https_enabled %}
     volumes:
-      - '/var/run/docker.sock:/var/run/docker.sock:ro'
 {% if haos_proxy_upstream is defined %}
-      - './routes:/etc/traefik/routes:ro'
+      - '{{ edge_services_directory }}/routes:/etc/traefik/routes:ro'
 {% endif %}
 {% if homelab_https_enabled %}
-      - './acme:/acme'
+      - '{{ edge_services_directory }}/acme:/acme'
 {% endif %}
-    networks:
-      - proxy
+{% endif %}
 
   pihole:
-    image: {{ pihole_image }}
-    restart: unless-stopped
     labels:
-      dockhand.update: 'false'
-      homepage.group: Infrastructure
-      homepage.name: Pi-hole
       homepage.href: 'https://pihole.{{ homelab_service_domain }}/admin/'
-      traefik.enable: 'true'
       traefik.http.routers.pihole.rule: 'Host(`pihole.{{ homelab_service_domain }}`)'
-      traefik.http.routers.pihole.entrypoints: web
-      traefik.http.services.pihole.loadbalancer.server.port: '80'
 {% if homelab_https_enabled %}
       traefik.http.routers.pihole-https.rule: 'Host(`pihole.{{ homelab_service_domain }}`)'
       traefik.http.routers.pihole-https.entrypoints: websecure
@@ -67,33 +54,9 @@ services:
 {% endif %}
     environment:
       TZ: {{ homelab_timezone | to_json }}
-      WEBPASSWORD_FILE: pihole_webpasswd
-      FTLCONF_dhcp_active: 'false'
-      FTLCONF_dns_listeningMode: ALL
-      FTLCONF_dns_upstreams: |-
-        1.1.1.1
-        1.0.0.1
-      FTLCONF_misc_dnsmasq_lines: 'hostsdir=/etc/pihole/service-dns'
     ports:
       - '{{ homelab_lan_ipv4 }}:53:53/tcp'
       - '{{ homelab_lan_ipv4 }}:53:53/udp'
-    secrets:
-      - pihole_webpasswd
     volumes:
-      - './pihole:/etc/pihole'
-      - './service-dns:/etc/pihole/service-dns:ro'
-    networks:
-      - proxy
-
-networks:
-  proxy:
-    name: {{ homelab_proxy_network | to_json }}
-    external: true
-
-secrets:
-  pihole_webpasswd:
-    file: ./pihole-password
-{% if homelab_https_enabled %}
-  cloudflare_dns_token:
-    file: ./cloudflare-dns-token
-{% endif %}
+      - '{{ edge_services_directory }}/pihole:/etc/pihole'
+      - '{{ edge_services_directory }}/service-dns:/etc/pihole/service-dns:ro'
