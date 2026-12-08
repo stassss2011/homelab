@@ -41,6 +41,16 @@
         path: "{{ edge_services_directory }}/compose.yaml"
       register: dockhand_legacy_edge
 
+    - name: Check whether the edge services are running
+      community.docker.docker_host_info:
+        containers: true
+        containers_filters:
+          label:
+            - com.docker.compose.project=homelab-edge
+            - "com.docker.compose.service={{ item }}"
+      loop: [traefik, pihole]
+      register: dockhand_edge_services
+
     - name: Reconcile the edge stack
       ansible.builtin.include_tasks: git-stack.yml
       vars:

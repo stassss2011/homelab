@@ -22,7 +22,7 @@
   loop: "{{ edge_services_dashboard_routes }}"
   register: edge_services_http_probe
   until: edge_services_http_probe.status in edge_services_http_statuses
-  retries: 12
+  retries: 60
   delay: 2
   when: not ansible_check_mode
 

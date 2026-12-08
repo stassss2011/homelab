@@ -1,5 +1,10 @@
 services:
   traefik:
+{% if homelab_https_enabled %}
+    labels:
+      # Compose checks labels for changes, but keeps existing file-secret mounts.
+      homelab.cloudflare-token-revision: '{{ edge_services_cloudflare_token_file.stat.mtime | default(0) }}'
+{% endif %}
     command:
       - --entrypoints.web.address=:80
       - --providers.docker.exposedbydefault=false
@@ -45,6 +50,7 @@ services:
 
   pihole:
     labels:
+      homelab.pihole-password-revision: '{{ edge_services_pihole_password_file.stat.mtime | default(0) }}'
       homepage.href: 'https://pihole.{{ homelab_service_domain }}/admin/'
       traefik.http.routers.pihole.rule: 'Host(`pihole.{{ homelab_service_domain }}`)'
 {% if homelab_https_enabled %}

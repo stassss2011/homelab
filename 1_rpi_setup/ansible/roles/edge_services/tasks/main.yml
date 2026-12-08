@@ -38,6 +38,19 @@
   register: edge_services_cloudflare_secret
   when: homelab_https_enabled
 
+- name: Read the Pi-hole secret's file timestamp
+  ansible.builtin.stat:
+    path: "{{ edge_services_directory }}/pihole-password"
+    get_checksum: false
+  register: edge_services_pihole_password_file
+
+- name: Read the Cloudflare secret's file timestamp
+  ansible.builtin.stat:
+    path: "{{ edge_services_directory }}/cloudflare-dns-token"
+    get_checksum: false
+  register: edge_services_cloudflare_token_file
+  when: homelab_https_enabled
+
 - name: Create the directory for host-specific Compose settings
   ansible.builtin.file:
     path: "{{ edge_services_directory }}/runtime"

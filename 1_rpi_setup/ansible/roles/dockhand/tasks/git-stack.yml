@@ -56,4 +56,5 @@
         - dockhand_stack_sync_now | default(false)
         - >-
           dockhand_stack_created is changed or dockhand_stack_updated is changed or
-          edge_services_deploy_pending.stat.exists or dockhand_stack.syncStatus | default('') != 'synced'
+          edge_services_deploy_pending.stat.exists or dockhand_stack.syncStatus | default('') != 'synced' or
+          dockhand_edge_services.results | rejectattr('containers') | list | length > 0
