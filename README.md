@@ -82,8 +82,10 @@ Pi-hole. Pi-hole leaves DHCP with the router.
 Use the test Chrome launcher to resolve lab hostnames through Pi-hole. It
 opens a separate profile and sends `olenitut.pp.ua` traffic through the VM's
 SSH SOCKS tunnel. The VM uses Pi-hole to resolve those names. Other sites
-connect directly from the Mac. Quitting test Chrome restores the VM's DNS
-settings. The default opens Homepage on the full rebuild VM.
+connect directly from the Mac. Quitting test Chrome or interrupting the
+launcher restores the VM's DNS settings. Rerunning the launcher reconnects
+an existing test Chrome window. The default opens Homepage on the full
+rebuild VM.
 
 ```sh
 sh 1_rpi_setup/lab/chrome.sh

@@ -5,6 +5,7 @@ lab=${HOMELAB_LAB_INSTANCE:-homelab-rebuild-check}
 domain=olenitut.pp.ua
 listen=127.0.0.1:13080
 profile="$HOME/.lima/$lab/chrome-preview-pihole"
+resolver_state="$HOME/.lima/$lab/chrome-preview-resolver"
 config="$HOME/.lima/$lab/ssh.config"
 host="lima-$lab"
 
@@ -26,11 +27,21 @@ control="$session_dir/ssh"
 dns_configured=
 cleanup() {
   status=$?
-  if [ -S "$control" ]; then
-    ssh -F "$config" -S "$control" -O exit "$host" >/dev/null || status=1
-  fi
+  trap '' INT TERM HUP
   if [ -n "$dns_configured" ]; then
-    limactl shell "$lab" -- sudo resolvectl revert "$bridge" || status=1
+    if ssh -nT -F "$config" -S "$control" "$host" sudo resolvectl revert "$bridge"; then
+      rm -f "$resolver_state" || status=1
+    else
+      status=1
+    fi
+  fi
+  if [ -S "$control" ]; then
+    if ssh -F "$config" -S "$control" -O exit "$host" >/dev/null 2>&1; then
+      rm -f "$control" || status=1
+    else
+      printf 'Could not close the lab SSH tunnel.\n' >&2
+      status=1
+    fi
   fi
   rmdir "$session_dir" || status=1
   exit "$status"
@@ -40,13 +51,30 @@ trap 'exit 130' INT
 trap 'exit 143' TERM HUP
 
 ssh -F "$config" -M -S "$control" -fN -o ExitOnForwardFailure=yes -D "$listen" "$host"
-for setting in dns domain; do
-  current=$(limactl shell "$lab" -- resolvectl "$setting" "$bridge")
-  case ${current#*:} in
-    *[![:space:]]*) printf 'Resolver settings already exist on %s\n' "$bridge" >&2; exit 1 ;;
-  esac
-done
+resolver_setting() {
+  setting=$(limactl shell "$lab" -- resolvectl "$1" "$bridge") || return
+  printf '%s\n' "${setting#*:}" | awk '{$1=$1; print}'
+}
 
+current_dns=$(resolver_setting dns)
+current_domain=$(resolver_setting domain)
+if [ -n "$current_dns$current_domain" ]; then
+  previous_resolver=
+  if [ -r "$resolver_state" ]; then
+    previous_resolver=$(cat "$resolver_state")
+  fi
+  # Older launchers left no state file. Their exact Pi-hole settings are
+  # recognizable on the dedicated Docker bridge.
+  if [ "$current_domain" != "~$domain" ] ||
+     [ "$(resolver_setting default-route)" != no ] ||
+     { [ -n "$current_dns" ] && [ "$current_dns" != "$dns_ip" ] &&
+       [ "$previous_resolver" != "$bridge $current_dns" ]; }; then
+    printf 'Unrelated resolver settings already exist on %s\n' "$bridge" >&2
+    exit 1
+  fi
+fi
+
+printf '%s %s\n' "$bridge" "$dns_ip" > "$resolver_state"
 dns_configured=1
 limactl shell "$lab" -- sudo resolvectl domain "$bridge" "~$domain"
 limactl shell "$lab" -- sudo resolvectl default-route "$bridge" no
@@ -80,3 +108,15 @@ EOF
 open -n -W -a 'Google Chrome' --args \
   --user-data-dir="$profile" --no-first-run --no-default-browser-check \
   "--proxy-pac-url=data:application/x-ns-proxy-autoconfig;base64,$pac" "$@"
+
+# A relaunch can hand the URL to a preview window left open after Ctrl-C.
+# In that case open returns before the original browser exits.
+while lock=$(readlink "$profile/SingletonLock"); do
+  chrome_pid=${lock##*-}
+  case "$chrome_pid" in ''|*[!0-9]*) break ;; esac
+  command_line=$(ps -ww -p "$chrome_pid" -o command=) || break
+  case "$command_line " in
+    *" --user-data-dir=$profile "*) sleep 1 ;;
+    *) break ;;
+  esac
+done
