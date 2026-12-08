@@ -52,6 +52,16 @@ limactl shell "$lab" -- sudo resolvectl domain "$bridge" "~$domain"
 limactl shell "$lab" -- sudo resolvectl default-route "$bridge" no
 limactl shell "$lab" -- sudo resolvectl dns "$bridge" "$dns_ip"
 
+case "$1" in
+  http://*|https://*)
+    if ! curl -q --silent --show-error --noproxy '' --socks5-hostname "$listen" \
+      --connect-timeout 4 --max-time 8 --output /dev/null -- "$1"; then
+      printf 'The lab page is unreachable through the tunnel. Check the LAN address of %s.\n' "$lab" >&2
+      exit 1
+    fi
+    ;;
+esac
+
 open -n -W -a 'Google Chrome' --args \
   --user-data-dir="$profile" --no-first-run --no-default-browser-check \
   "--proxy-server=socks5://$listen" "$@"
