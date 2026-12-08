@@ -1,0 +1,10 @@
+- GitOps:
+    - Homelab repo:
+        - icon: /icons/github.png
+          href: https://github.com/stassss2011/homelab
+    - GitHub Actions:
+        - icon: /icons/github.png
+          href: https://github.com/stassss2011/homelab/actions
+    - Renovate PRs:
+        - icon: /icons/renovate.png
+          href: https://github.com/stassss2011/homelab/pulls?q=is%3Apr+is%3Aopen+head%3Arenovate%2F

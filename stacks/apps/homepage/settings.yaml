@@ -1,2 +1,23 @@
 title: Homelab
 language: en
+theme: dark
+color: slate
+headerStyle: clean
+cardStyle: hairline
+blockStyle: refined
+statusStyle: dot
+useEqualHeights: true
+disableCollapse: true
+hideVersion: true
+target: _self
+favicon: /icons/homepage.png
+layout:
+  Infrastructure:
+    style: row
+    columns: 3
+  Home & Media:
+    style: row
+    columns: 3
+  GitOps:
+    style: row
+    columns: 3

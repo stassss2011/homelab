@@ -1,0 +1,70 @@
+#page_container {
+  background:
+    radial-gradient(ellipse at 91% -6%, #173d49 0%, transparent 43rem),
+    radial-gradient(ellipse at 0% 24%, #14263c 0%, transparent 43rem),
+    #0b1420;
+}
+
+#inner_wrapper {
+  max-width: 83rem;
+  margin-inline: auto;
+}
+
+#information-widgets {
+  padding-block: 2rem 1.25rem;
+}
+
+#information-widgets .information-widget-greeting {
+  color: #f4f9ff;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+}
+
+.service-group,
+.bookmark-group {
+  margin-block: 0.5rem 1.25rem;
+}
+
+.service-group-name,
+.bookmark-group-name {
+  color: #a8c2d7;
+  font-size: 0.84rem;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.service-card,
+.bookmark-card {
+  background: linear-gradient(145deg, #192a3b 0%, #142331 95%);
+  border: 1px solid #33475b;
+  border-radius: 0.95rem;
+  box-shadow: 0 0.8rem 2rem #040b1470;
+}
+
+.service-card:hover,
+.service-card:focus-within,
+.bookmark-card:hover,
+.bookmark-card:focus-within {
+  border-color: #579b9d;
+}
+
+.service-card .service-title {
+  color: #f2f7fc;
+  font-weight: 650;
+}
+
+.service-card .service-description {
+  color: #a8bdcc;
+}
+
+@media (max-width: 640px) {
+  #information-widgets {
+    padding-block: 1.25rem 0.75rem;
+  }
+
+  .service-group,
+  .bookmark-group {
+    margin-block-end: 0.75rem;
+  }
+}

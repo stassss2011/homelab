@@ -6,6 +6,10 @@ services:
       dockhand.update: 'false'
       homepage.group: Infrastructure
       homepage.name: Dockhand
+      homepage.icon: /icons/dockhand.png
+      homepage.description: Docker stacks and Git deployments
+      homepage.weight: '10'
+      homepage.siteMonitor: http://dockhand:3000/api/health
       homepage.href: 'https://dockhand.{{ homelab_service_domain }}/'
       traefik.enable: 'true'
       traefik.http.routers.dockhand.rule: 'Host(`dockhand.{{ homelab_service_domain }}`)'
@@ -22,6 +26,7 @@ services:
       PGID: {{ (dockhand_docker_socket.stat.gid | string) | to_json }}
       HOMELAB_EDGE_RUNTIME: {{ (edge_services_directory ~ '/runtime/compose.yaml') | to_json }}
       HOMELAB_EDGE_DATA: {{ edge_services_directory | to_json }}
+      HOMELAB_HOMEPAGE_DATA: {{ (edge_services_directory ~ '/homepage') | to_json }}
     ports:
       - '127.0.0.1:3000:3000'
     volumes:

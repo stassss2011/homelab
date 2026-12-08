@@ -8,6 +8,9 @@
 - name: Set up DNS discovery from Docker router labels
   ansible.builtin.import_tasks: docker-dns.yml
 
+- name: Prepare credentials for the Homepage integrations
+  ansible.builtin.import_tasks: homepage.yml
+
 - name: Write the Pi-hole admin password as a Compose secret
   ansible.builtin.copy:
     dest: "{{ edge_services_directory }}/pihole-password"

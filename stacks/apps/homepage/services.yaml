@@ -1,3 +1,8 @@
-- Infrastructure:
+- Home & Media:
     - Home Assistant:
+        icon: /icons/home-assistant.png
         href: https://ha.olenitut.pp.ua/
+        description: Devices and automations
+        siteMonitor: https://ha.olenitut.pp.ua/
+        weight: 10
+        widgets: {{HOMEPAGE_FILE_HA_WIDGETS}}

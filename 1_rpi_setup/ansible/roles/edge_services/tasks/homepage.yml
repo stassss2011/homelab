@@ -1,0 +1,62 @@
+---
+- name: Create the dashboard secrets directory
+  ansible.builtin.file:
+    path: "{{ edge_services_directory }}/homepage"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Allow the media setup job to publish only Jackett's instance key
+  ansible.builtin.file:
+    path: "{{ edge_services_directory }}/homepage/jackett"
+    state: directory
+    owner: '1000'
+    group: '1000'
+    mode: '0700'
+
+- name: Provide an empty Jackett key until media setup finishes
+  ansible.builtin.copy:
+    dest: "{{ edge_services_directory }}/homepage/jackett/key"
+    content: ''
+    owner: '1000'
+    group: '1000'
+    mode: '0600'
+    force: false
+
+- name: Provide Homepage with the Pi-hole statistics credential
+  ansible.builtin.copy:
+    dest: "{{ edge_services_directory }}/homepage/pihole-password"
+    content: "{{ pihole_admin_password }}"
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true
+  diff: false
+
+- name: Configure optional Home Assistant statistics
+  vars:
+    homepage_ha_token: >-
+      {{ lookup('ansible.builtin.env',
+                'HOMEPAGE_HA_LAB_TOKEN' if haos_lab_network is defined else 'HOMEPAGE_HA_TOKEN') | trim }}
+    homepage_ha_widgets:
+      - type: homeassistant
+        url: "https://ha.{{ homelab_service_domain }}"
+        key: "{{ homepage_ha_token }}"
+        custom:
+          - label: Entities
+            template: !unsafe '{{ states | list | count }}'
+          - label: Automations
+            template: !unsafe '{{ states.automation | list | count }}'
+          - label: Active
+            template: !unsafe "{{ states.automation | selectattr('state', 'eq', 'on') | list | count }}"
+  ansible.builtin.copy:
+    dest: "{{ edge_services_directory }}/homepage/home-assistant-widgets.json"
+    content: >-
+      {{ (homepage_ha_widgets if homepage_ha_token and haos_proxy_upstream is defined and
+          homelab_acme_environment == 'production' else []) | to_json }}
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true
+  diff: false

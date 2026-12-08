@@ -1,4 +1,5 @@
-import { readFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const jackettHost = 'http://jackett:9117/api/v2.0/indexers/all/results/torznab';
@@ -49,4 +50,15 @@ if (!settings.EnableTorznabSearch || managed?.Host !== jackettHost || managed?.K
   console.log('Configured TorrServer to search through Jackett.');
 } else {
   console.log('TorrServer already uses Jackett.');
+}
+
+const homepageKey = '/run/homepage-jackett/key';
+if (await readFile(homepageKey, 'utf8') !== key) {
+  const temporaryKey = `${homepageKey}.${randomUUID()}`;
+  try {
+    await writeFile(temporaryKey, key, { mode: 0o600, flag: 'wx' });
+    await rename(temporaryKey, homepageKey);
+  } finally {
+    await rm(temporaryKey, { force: true });
+  }
 }

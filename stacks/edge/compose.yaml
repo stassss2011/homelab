@@ -7,6 +7,17 @@ services:
     restart: unless-stopped
     labels:
       dockhand.update: 'false'
+      homepage.group: Infrastructure
+      homepage.name: Traefik
+      homepage.icon: /icons/traefik.png
+      homepage.description: Private HTTPS and routing
+      homepage.weight: '30'
+      homepage.widget.type: traefik
+      homepage.widget.url: http://traefik:8080
+      traefik.enable: 'true'
+      traefik.http.routers.traefik-overview.entrypoints: telemetry
+      traefik.http.routers.traefik-overview.rule: Path(`/api/overview`) && Method(`GET`)
+      traefik.http.routers.traefik-overview.service: api@internal
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks: [proxy]
@@ -21,6 +32,13 @@ services:
       dockhand.update: 'false'
       homepage.group: Infrastructure
       homepage.name: Pi-hole
+      homepage.icon: /icons/pi-hole.png
+      homepage.description: LAN DNS and filtering
+      homepage.weight: '20'
+      homepage.widget.type: pihole
+      homepage.widget.url: http://pihole
+      homepage.widget.version: '6'
+      homepage.widget.key: '{{HOMEPAGE_FILE_PIHOLE_KEY}}'
       traefik.enable: 'true'
       traefik.http.routers.pihole.entrypoints: web
       traefik.http.services.pihole.loadbalancer.server.port: '80'

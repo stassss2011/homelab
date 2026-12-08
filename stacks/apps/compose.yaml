@@ -4,9 +4,14 @@ services:
     restart: unless-stopped
     environment:
       HOMEPAGE_ALLOWED_HOSTS: home.olenitut.pp.ua
+      HOMEPAGE_FILE_PIHOLE_KEY: /run/homepage/pihole-password
+      HOMEPAGE_FILE_JACKETT_KEY: /run/homepage/jackett/key
+      HOMEPAGE_FILE_HA_WIDGETS: /run/homepage/home-assistant-widgets.json
       TZ: Europe/Kyiv
     volumes:
       - ./homepage:/app/config
+      - ./homepage-icons:/app/public/icons:ro
+      - ${HOMELAB_HOMEPAGE_DATA:-/opt/homelab-edge/homepage}:/run/homepage:ro
       - homepage-docker-socket:/run/homepage-docker:ro
     configs:
       - source: homepage-docker
@@ -15,7 +20,7 @@ services:
       - homepage-docker-proxy
     labels:
       dockhand.update: 'false'
-      homepage.config.revision: '3'
+      homepage.config.revision: '4'
       traefik.enable: 'true'
       traefik.http.routers.home.rule: Host(`home.olenitut.pp.ua`)
       traefik.http.routers.home.entrypoints: web
@@ -35,7 +40,7 @@ services:
     network_mode: none
     command:
       - -proxysocketendpoint=/run/homepage-docker/docker.sock
-      - '-allowGET=^(/v1\.[0-9]+)?/containers/json(\?.*)?$'
+      - '-allowGET=^(/v1\.[0-9]+)?/containers/(json(\?.*)?|[a-f0-9]{64}/stats\?stream=false)$'
     labels:
       dockhand.update: 'false'
     volumes:
@@ -54,9 +59,16 @@ services:
       - jackett:/config
     labels:
       dockhand.update: 'false'
-      homepage.group: Media
+      homepage.group: Home & Media
       homepage.name: Jackett
+      homepage.icon: /icons/jackett.png
+      homepage.description: Tracker search and Torznab feeds
+      homepage.weight: '20'
       homepage.href: https://jackett.olenitut.pp.ua/
+      homepage.siteMonitor: http://jackett:9117/health
+      homepage.widget.type: jackett
+      homepage.widget.url: http://jackett:9117
+      homepage.widget.key: '{{HOMEPAGE_FILE_JACKETT_KEY}}'
       traefik.enable: 'true'
       traefik.http.routers.jackett.rule: Host(`jackett.olenitut.pp.ua`)
       traefik.http.routers.jackett.entrypoints: web
@@ -75,9 +87,13 @@ services:
       - torrserver:/opt/ts/config
     labels:
       dockhand.update: 'false'
-      homepage.group: Media
+      homepage.group: Home & Media
       homepage.name: TorrServer
+      homepage.icon: /icons/torrserver.png
+      homepage.description: Stream torrents and search Jackett
+      homepage.weight: '30'
       homepage.href: https://torrserver.olenitut.pp.ua/
+      homepage.siteMonitor: http://torrserver:8090/echo
       traefik.enable: 'true'
       traefik.http.routers.torrserver.rule: Host(`torrserver.olenitut.pp.ua`)
       traefik.http.routers.torrserver.entrypoints: web
@@ -104,6 +120,7 @@ services:
         target: /run/media-setup.mjs
     volumes:
       - jackett:/jackett:ro
+      - ${HOMELAB_HOMEPAGE_DATA:-/opt/homelab-edge/homepage}/jackett:/run/homepage-jackett
     labels:
       dockhand.update: 'false'
     networks: [proxy]

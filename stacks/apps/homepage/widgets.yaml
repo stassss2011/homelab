@@ -1,0 +1,21 @@
+- greeting:
+    text: Homelab
+    text_size: 4xl
+- resources:
+    cpu: true
+    memory: true
+    disk: /
+    uptime: true
+- datetime:
+    text_size: sm
+    format:
+      weekday: short
+      month: short
+      day: numeric
+      hour: 2-digit
+      minute: 2-digit
+      hour12: false
+      timeZone: Europe/Kyiv
+- search:
+    provider: duckduckgo
+    target: _blank

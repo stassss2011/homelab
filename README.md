@@ -297,6 +297,20 @@ allows container-list reads for discovery and status. Home Assistant is a
 libvirt guest and has an explicit Homepage link. Its integrations use native
 LAN discovery on a bridged network.
 
+Homepage shows Traefik routing counts, Pi-hole query statistics, Jackett
+indexer status, app availability, and Docker CPU, memory, and network usage.
+The app icons are served locally from [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons/tree/a3b1928ca23eb004d33577c7473474aeb0d58bef/png).
+Ansible stages Pi-hole's credential and the media setup job shares Jackett's
+instance key in the dashboard's private runtime directory.
+For Home Assistant entity and automation counts, set `HOMEPAGE_HA_TOKEN`
+in the Git-ignored `.env` and reapply Ansible. The rebuild lab uses
+`HOMEPAGE_HA_LAB_TOKEN`. Use a token from the Home Assistant instance that
+dashboard serves.
+
+On a running lab, apply the updated infrastructure playbook before switching
+Dockhand to the dashboard revision so the runtime directory is ready when
+Homepage starts.
+
 ### Verify media streaming
 
 The Compose stack connects TorrServer to the local Jackett Torznab endpoint.
