@@ -10,6 +10,7 @@ services:
       homepage.description: Docker stacks and Git deployments
       homepage.weight: '10'
       homepage.siteMonitor: http://dockhand:3000/api/health
+      homepage.showStats: 'true'
       homepage.href: 'https://dockhand.{{ homelab_service_domain }}/'
       traefik.enable: 'true'
       traefik.http.routers.dockhand.rule: 'Host(`dockhand.{{ homelab_service_domain }}`)'

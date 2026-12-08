@@ -9,7 +9,6 @@ statusStyle: dot
 useEqualHeights: true
 disableCollapse: true
 hideVersion: true
-target: _self
 favicon: /icons/homepage.png
 layout:
   Infrastructure:

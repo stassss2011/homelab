@@ -20,7 +20,7 @@ services:
       - homepage-docker-proxy
     labels:
       dockhand.update: 'false'
-      homepage.config.revision: '4'
+      homepage.config.revision: '5'
       traefik.enable: 'true'
       traefik.http.routers.home.rule: Host(`home.olenitut.pp.ua`)
       traefik.http.routers.home.entrypoints: web
@@ -40,7 +40,7 @@ services:
     network_mode: none
     command:
       - -proxysocketendpoint=/run/homepage-docker/docker.sock
-      - '-allowGET=^(/v1\.[0-9]+)?/containers/(json(\?.*)?|[a-f0-9]{64}/stats\?stream=false)$'
+      - '-allowGET=^(/v1\.[0-9]+)?/containers/(json|[a-f0-9]{64}/stats)$'
     labels:
       dockhand.update: 'false'
     volumes:
@@ -94,6 +94,7 @@ services:
       homepage.weight: '30'
       homepage.href: https://torrserver.olenitut.pp.ua/
       homepage.siteMonitor: http://torrserver:8090/echo
+      homepage.showStats: 'true'
       traefik.enable: 'true'
       traefik.http.routers.torrserver.rule: Host(`torrserver.olenitut.pp.ua`)
       traefik.http.routers.torrserver.entrypoints: web

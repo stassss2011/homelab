@@ -1,7 +1,7 @@
-#page_container {
+#page_wrapper {
   background:
-    radial-gradient(ellipse at 91% -6%, #173d49 0%, transparent 43rem),
-    radial-gradient(ellipse at 0% 24%, #14263c 0%, transparent 43rem),
+    radial-gradient(ellipse at 91% -6%, #1d4350 0%, transparent 40rem),
+    radial-gradient(ellipse at 0% 12%, #172d45 0%, transparent 49rem),
     #0b1420;
 }
 
@@ -11,7 +11,8 @@
 }
 
 #information-widgets {
-  padding-block: 2rem 1.25rem;
+  padding-block: 2.1rem 1.55rem;
+  border-bottom: 1px solid #7895a83b;
 }
 
 #information-widgets .information-widget-greeting {
@@ -22,7 +23,7 @@
 
 .service-group,
 .bookmark-group {
-  margin-block: 0.5rem 1.25rem;
+  margin-block: 0.9rem 1.35rem;
 }
 
 .service-group-name,
@@ -39,7 +40,7 @@
   background: linear-gradient(145deg, #192a3b 0%, #142331 95%);
   border: 1px solid #33475b;
   border-radius: 0.95rem;
-  box-shadow: 0 0.8rem 2rem #040b1470;
+  box-shadow: 0 0.28rem 0.75rem #040b1440;
 }
 
 .service-card:hover,
@@ -58,7 +59,18 @@
   color: #a8bdcc;
 }
 
+img[src*="/icons/jackett.png"],
+img[src*="/icons/github.png"],
+img[src*="%2Ficons%2Fjackett.png"],
+img[src*="%2Ficons%2Fgithub.png"] {
+  filter: brightness(0) invert(0.92);
+}
+
 @media (max-width: 640px) {
+  #information-widgets .widgets-wrap {
+    row-gap: 0.65rem;
+  }
+
   #information-widgets {
     padding-block: 1.25rem 0.75rem;
   }
