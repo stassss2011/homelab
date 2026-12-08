@@ -54,14 +54,29 @@ limactl shell "$lab" -- sudo resolvectl dns "$bridge" "$dns_ip"
 
 case "$1" in
   http://*|https://*)
-    if ! curl -q --silent --show-error --noproxy '' --socks5-hostname "$listen" \
-      --connect-timeout 4 --max-time 8 --output /dev/null -- "$1"; then
-      printf 'The lab page is unreachable through the tunnel. Check the LAN address of %s.\n' "$lab" >&2
-      exit 1
-    fi
+    authority=${1#*://}
+    case ${authority%%[/?#]*} in
+      "$domain"|*."$domain"|"$domain":*|*."$domain":*)
+        if ! curl -q --silent --show-error --noproxy '' --socks5-hostname "$listen" \
+          --connect-timeout 4 --max-time 8 --output /dev/null -- "$1"; then
+          printf 'The lab page is unreachable through the tunnel. Check the LAN address of %s.\n' "$lab" >&2
+          exit 1
+        fi
+        ;;
+    esac
     ;;
 esac
 
+pac=$(base64 <<EOF | tr -d '\n'
+function FindProxyForURL(url, host) {
+  host = host.toLowerCase();
+  if (host.slice(-1) === ".") host = host.slice(0, -1);
+  return host === "$domain" || dnsDomainIs(host, ".$domain")
+    ? "SOCKS5 $listen" : "DIRECT";
+}
+EOF
+)
+
 open -n -W -a 'Google Chrome' --args \
   --user-data-dir="$profile" --no-first-run --no-default-browser-check \
-  "--proxy-server=socks5://$listen" "$@"
+  "--proxy-pac-url=data:application/x-ns-proxy-autoconfig;base64,$pac" "$@"

@@ -78,9 +78,10 @@ curl -I --resolve "pihole.olenitut.pp.ua:80:$lab_ip" http://pihole.olenitut.pp.u
 For regular browser access by hostname, resolve these names through the VM's
 Pi-hole. Pi-hole leaves DHCP with the router.
 Use the test Chrome launcher to resolve lab hostnames through Pi-hole. It
-opens a separate profile with an SSH SOCKS tunnel. The lab VM sends
-`olenitut.pp.ua` lookups to Pi-hole and restores its DNS settings when you
-quit the test Chrome instance. The default opens Homepage on the full rebuild VM.
+opens a separate profile and sends `olenitut.pp.ua` traffic through the VM's
+SSH SOCKS tunnel. The VM uses Pi-hole to resolve those names. Other sites
+connect directly from the Mac. Quitting test Chrome restores the VM's DNS
+settings. The default opens Homepage on the full rebuild VM.
 
 ```sh
 sh 1_rpi_setup/lab/chrome.sh
