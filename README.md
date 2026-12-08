@@ -77,15 +77,20 @@ curl -I --resolve "pihole.olenitut.pp.ua:80:$lab_ip" http://pihole.olenitut.pp.u
 
 For regular browser access by hostname, resolve these names through the VM's
 Pi-hole. Pi-hole leaves DHCP with the router.
-You can also preview the lab in a separate Chrome profile with a hostname
-mapping scoped to that browser:
+Use the test Chrome launcher to resolve lab hostnames through Pi-hole. It
+opens a separate profile with an SSH SOCKS tunnel. The lab VM sends
+`olenitut.pp.ua` lookups to Pi-hole and restores its DNS settings when you
+quit the test Chrome instance. The default opens Homepage on the full rebuild VM.
 
 ```sh
-open -na 'Google Chrome' --args \
-  --user-data-dir="$HOME/.lima/homelab-lab/chrome-preview-direct" \
-  --no-first-run --no-default-browser-check \
-  --host-resolver-rules="MAP dockhand.olenitut.pp.ua $lab_ip,MAP pihole.olenitut.pp.ua $lab_ip" \
-  http://dockhand.olenitut.pp.ua/ http://pihole.olenitut.pp.ua/admin/
+sh 1_rpi_setup/lab/chrome.sh
+```
+
+To preview the smaller infrastructure lab, select its VM and start pages.
+
+```sh
+HOMELAB_LAB_INSTANCE=homelab-lab sh 1_rpi_setup/lab/chrome.sh \
+  https://dockhand.olenitut.pp.ua/login https://pihole.olenitut.pp.ua/admin/login
 ```
 
 The lab's existing SSH tunnel also gives you direct Dockhand access at
