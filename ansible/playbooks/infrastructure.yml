@@ -1,0 +1,34 @@
+---
+- name: Set up the container infrastructure
+  hosts: container_hosts
+  become: true
+  vars:
+    homelab_lan_ipv4: "{{ ansible_facts[homelab_lan_interface].ipv4.address }}"
+  pre_tasks:
+    - name: Check Dockhand prerequisites
+      ansible.builtin.import_role:
+        name: dockhand
+        tasks_from: preflight
+    - name: Check DNS and HTTPS prerequisites
+      ansible.builtin.import_role:
+        name: edge_services
+        tasks_from: preflight
+
+    - name: Check the service names and LAN address
+      ansible.builtin.assert:
+        that:
+          - homelab_service_domain is defined
+          - homelab_lan_interface is defined
+          - ansible_facts[homelab_lan_interface].ipv4.address is defined
+        fail_msg: Set the service domain and an IPv4 LAN interface in inventory.
+  roles:
+    - regional_settings
+    - docker_engine
+    - edge_services
+    - dockhand
+  post_tasks:
+    - name: Verify the Git-managed edge services
+      ansible.builtin.include_role:
+        name: edge_services
+        tasks_from: verify
+      when: not ansible_check_mode

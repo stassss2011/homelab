@@ -1,0 +1,4 @@
+---
+- name: Reboot to enable the CM4 fan controller I²C bus
+  ansible.builtin.reboot:
+    msg: Reboot to enable the CM4 fan controller I²C bus

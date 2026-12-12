@@ -1,0 +1,6 @@
+---
+- name: Install encrypted backups on the production CM4
+  hosts: haos_hosts
+  become: true
+  roles:
+    - cm4_backup

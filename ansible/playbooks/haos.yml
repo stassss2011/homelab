@@ -1,0 +1,11 @@
+---
+- name: Provision the Home Assistant OS virtual machine
+  hosts: haos_hosts
+  become: true
+  pre_tasks:
+    - name: Check HAOS prerequisites
+      ansible.builtin.import_role:
+        name: haos
+        tasks_from: preflight
+  roles:
+    - haos

@@ -1,9 +1,19 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "enabledManagers": ["docker-compose", "custom.regex", "github-actions"],
+  "extends": ["helpers:pinGitHubActionDigests"],
+  "enabledManagers": [
+    "ansible-galaxy",
+    "custom.regex",
+    "docker-compose",
+    "github-actions",
+    "pip_requirements"
+  ],
   "automerge": false,
   "packageRules": [
-    {"matchDatasources": ["docker"], "pinDigests": true},
+    {
+      "matchDatasources": ["docker"],
+      "pinDigests": true
+    },
     {
       "matchPackageNames": ["ghcr.io/linuxserver/jackett"],
       "versioning": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-ls(?<build>\\d+)$"
@@ -16,8 +26,10 @@
   "customManagers": [
     {
       "customType": "regex",
-      "managerFilePatterns": ["/(^|/)roles/[^/]+/defaults/main\\.yml$/"],
-      "matchStrings": ["(?m)^[a-z][a-z0-9_]*_image: (?<depName>[^@:\\s]+):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})$"],
+      "managerFilePatterns": ["ansible/roles/*/defaults/main.yml"],
+      "matchStrings": [
+        "(?:^|\\n)[a-z][a-z0-9_]*_image: (?<depName>[^@:\\s]+):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
       "datasourceTemplate": "docker"
     }
   ]

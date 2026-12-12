@@ -1,0 +1,92 @@
+---
+- name: Create the Traefik and Technitium project directory
+  ansible.builtin.file:
+    path: "{{ edge_services_directory }}"
+    state: directory
+    mode: '0755'
+
+- name: Set up DNS discovery from Docker router labels
+  ansible.builtin.import_tasks: docker-dns.yml
+
+- name: Prepare credentials for the Homepage integrations
+  ansible.builtin.import_tasks: homepage.yml
+
+- name: Write the Technitium admin password as a Compose secret
+  ansible.builtin.copy:
+    dest: "{{ edge_services_directory }}/technitium-password"
+    content: "{{ technitium_admin_password }}\n"
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true
+  diff: false
+  register: edge_services_technitium_secret
+
+- name: Create private storage for ACME accounts and keys
+  ansible.builtin.file:
+    path: "{{ edge_services_directory }}/acme"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Write the Cloudflare DNS token as a Compose secret
+  ansible.builtin.copy:
+    dest: "{{ edge_services_directory }}/cloudflare-dns-token"
+    content: "{{ edge_services_cloudflare_token }}\n"
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true
+  diff: false
+  register: edge_services_cloudflare_secret
+
+- name: Read the Cloudflare secret's file timestamp
+  ansible.builtin.stat:
+    path: "{{ edge_services_directory }}/cloudflare-dns-token"
+    get_checksum: false
+  register: edge_services_cloudflare_token_file
+
+- name: Create the directory for host-specific Compose settings
+  ansible.builtin.file:
+    path: "{{ edge_services_directory }}/runtime"
+    state: directory
+    mode: '0755'
+
+- name: Render the host-specific Compose settings
+  ansible.builtin.template:
+    src: runtime.yaml.j2
+    dest: "{{ edge_services_directory }}/runtime/compose.yaml"
+    mode: '0644'
+  register: edge_services_runtime
+
+- name: Configure the Home Assistant reverse proxy
+  when: haos_proxy_upstream is defined
+  block:
+    - name: Create Traefik's file-provider directory
+      ansible.builtin.file:
+        path: "{{ edge_services_directory }}/routes"
+        state: directory
+        mode: '0755'
+
+    - name: Set the Home Assistant HTTPS route
+      ansible.builtin.template:
+        src: haos.yaml.j2
+        dest: "{{ edge_services_directory }}/routes/haos.yaml"
+        mode: '0644'
+
+- name: Request an edge redeploy when local inputs change
+  ansible.builtin.file:
+    path: "{{ edge_services_directory }}/runtime/deploy-pending"
+    state: touch
+    mode: '0644'
+    access_time: preserve
+    modification_time: preserve
+  when: >-
+    docker_engine_install.changed or edge_services_runtime.changed or
+    edge_services_technitium_secret.changed or edge_services_cloudflare_secret.changed
+
+- name: Check whether an edge redeploy is pending
+  ansible.builtin.stat:
+    path: "{{ edge_services_directory }}/runtime/deploy-pending"
+  register: edge_services_deploy_pending

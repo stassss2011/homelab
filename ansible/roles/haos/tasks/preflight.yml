@@ -1,0 +1,29 @@
+---
+- name: Check the HAOS network identity
+  ansible.builtin.assert:
+    that:
+      - homelab_lan_interface | length > 0
+      - haos_mac is match('^(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$')
+    fail_msg: Set the LAN bridge and the reserved HAOS MAC address in inventory.
+
+- name: Look for hardware virtualization
+  ansible.builtin.stat:
+    path: /dev/kvm
+  register: haos_kvm
+
+- name: Read active cgroup v2 controllers
+  ansible.builtin.command: cat /sys/fs/cgroup/cgroup.controllers
+  changed_when: false
+  check_mode: false
+  register: haos_controllers
+
+- name: Check KVM, guest memory and the host memory controller
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.architecture == 'aarch64'
+      - haos_kvm.stat.ischr | default(false)
+      - ansible_facts.memtotal_mb > haos_memory_mib | int
+      - "'memory' in haos_controllers.stdout.split()"
+    fail_msg: >-
+      Check ARM64 KVM, RAM for both the guest and host, and the memory controller.
+      See hardware/cm4/README.md for the Raspberry Pi boot settings.

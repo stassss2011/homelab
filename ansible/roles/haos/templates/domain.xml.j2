@@ -1,0 +1,36 @@
+<domain type="kvm">
+  <name>{{ haos_name }}</name>
+  <uuid>{{ haos_name | to_uuid }}</uuid>
+  <memory unit="MiB">{{ haos_memory_mib }}</memory>
+  <vcpu>{{ haos_vcpus }}</vcpu>
+  <os firmware="efi">
+    <type arch="aarch64" machine="virt">hvm</type>
+    <firmware>
+      <feature enabled="no" name="secure-boot"/>
+    </firmware>
+  </os>
+  <cpu mode="host-passthrough"/>
+  <devices>
+    <disk type="file" device="disk">
+      <driver name="qemu" type="qcow2"/>
+      <source file="{{ haos_disk }}"/>
+      <target dev="vda" bus="virtio"/>
+    </disk>
+    <interface type="bridge">
+      <mac address="{{ haos_mac }}"/>
+      <source bridge="{{ homelab_lan_interface }}"/>
+      <model type="virtio"/>
+      <rom enabled="no"/>
+      <address type="pci" domain="0x0000" bus="0x01" slot="0x00" function="0x0"/>
+    </interface>
+    <serial type="pty">
+      <target type="pci-serial" port="0">
+        <model name="pci-serial"/>
+      </target>
+    </serial>
+    <console type="pty"/>
+    <channel type="unix">
+      <target type="virtio" name="org.qemu.guest_agent.0"/>
+    </channel>
+  </devices>
+</domain>

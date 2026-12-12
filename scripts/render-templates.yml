@@ -1,0 +1,40 @@
+---
+- name: Render CM4 templates on the controller without contacting the Pi
+  hosts: network_hosts
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ../ansible/roles/cm4_fan/defaults/main.yml
+    - ../ansible/roles/dockhand/defaults/main.yml
+    - ../ansible/roles/edge_services/defaults/main.yml
+    - ../ansible/roles/haos/defaults/main.yml
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    render_dir: "{{ lookup('ansible.builtin.env', 'RENDER_DIR', default=undef()) }}"
+    # Stand-ins for host facts and values normally discovered during deployment.
+    ansible_facts:
+      eth0:
+        macaddress: '02:00:00:00:00:01'
+    network_bridge_profile: "homelab-{{ homelab_lan_interface }}"
+    network_bridge_port_profile: "{{ network_bridge_profile }}-wired"
+    homelab_lan_ipv4: 192.0.2.3
+    dockhand_docker_socket:
+      stat:
+        gid: 998
+    haos_disk: "/var/lib/libvirt/images/{{ haos_name }}.qcow2"
+  tasks:
+    - name: Render each template in a private temporary directory
+      delegate_to: localhost
+      ansible.builtin.template:
+        src: "../ansible/roles/{{ item }}"
+        dest: "{{ render_dir }}/{{ item | basename | splitext | first }}"
+        mode: '0600'
+      loop:
+        - cm4_fan/templates/config.toml.j2
+        - dockhand/templates/compose.yaml.j2
+        - edge_services/templates/haos.yaml.j2
+        - edge_services/templates/runtime.yaml.j2
+        - haos/templates/domain.xml.j2
+        - network_bridge/templates/uplink-dispatcher.j2
+        - network_bridge/templates/wired-bridge.nmconnection.j2
+        - network_bridge/templates/wired-port.nmconnection.j2

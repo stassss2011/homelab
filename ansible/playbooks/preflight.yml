@@ -1,0 +1,22 @@
+---
+- name: Check container host prerequisites before changing the network
+  hosts: container_hosts
+  become: true
+  tasks:
+    - name: Check Dockhand prerequisites
+      ansible.builtin.import_role:
+        name: dockhand
+        tasks_from: preflight
+    - name: Check DNS and HTTPS prerequisites
+      ansible.builtin.import_role:
+        name: edge_services
+        tasks_from: preflight
+
+- name: Check virtualization prerequisites before changing the network
+  hosts: haos_hosts
+  become: true
+  tasks:
+    - name: Check HAOS prerequisites
+      ansible.builtin.import_role:
+        name: haos
+        tasks_from: preflight

@@ -1,0 +1,61 @@
+#!/bin/sh
+set -eu
+umask 077
+export PATH="/usr/local/lib/homelab-backup:$PATH"
+state=/var/lib/homelab-backup
+conf=/etc/homelab-backup
+local_repo=$state/repo
+remote_repo=rclone:cloud:Homelab/CM4-restic
+export RESTIC_PASSWORD_FILE=$conf/password RCLONE_CONFIG=$conf/rclone.conf
+export RESTIC_FROM_PASSWORD_FILE=$RESTIC_PASSWORD_FILE
+exec 9>"$state/job.lock"
+flock -w 10 9 || { echo 'Backup job already active' >&2; exit 1; }
+
+local_store() { restic -r "$local_repo" "$@"; }
+drive_store() { restic -r "$remote_repo" "$@"; }
+copy_to_drive() { drive_store copy --from-repo "$local_repo" --tag cm4; }
+
+work=$(mktemp -d "$state/work.XXXXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+trap 'exit 1' HUP INT TERM
+verify_restore() {
+    "$1" restore latest --tag cm4 --target "$work/restore-$1" --verify
+    /usr/local/sbin/homelab-snapshot.py verify "$work/restore-$1"
+}
+
+case ${1:-} in
+    init) local_store init ;;
+    init-drive)
+        test -s "$RCLONE_CONFIG"
+        drive_store init --from-repo "$local_repo" --copy-chunker-params
+        ;;
+    enable-drive)
+        test -s "$RCLONE_CONFIG"
+        copy_to_drive
+        drive_store check --read-data
+        verify_restore drive_store
+        touch "$conf/drive-enabled"
+        ;;
+    run)
+        /usr/local/sbin/homelab-snapshot.py collect "$work/data"
+        (cd "$work/data" && local_store backup --tag cm4 --host cm4 --group-by host,tags .)
+        if [ -f "$conf/drive-enabled" ]; then
+            copy_to_drive
+        else
+            echo 'Cloud sync pending authorization. Local backup only.'
+        fi
+        if [ "$(date +%u)" = 7 ]; then
+            local_store check
+            verify_restore local_store
+            if [ -f "$conf/drive-enabled" ]; then
+                drive_store check
+                verify_restore drive_store
+                drive_store forget --tag cm4 --group-by host --keep-daily 14 --keep-weekly 8 --keep-monthly 6 --prune
+            fi
+        fi
+        local_store forget --tag cm4 --group-by host --keep-daily 7 --prune
+        ;;
+    verify) local_store check --read-data; verify_restore local_store ;;
+    verify-drive) drive_store check --read-data; verify_restore drive_store ;;
+    *) echo "Usage: $0 init|init-drive|enable-drive|run|verify|verify-drive" >&2; exit 2 ;;
+esac

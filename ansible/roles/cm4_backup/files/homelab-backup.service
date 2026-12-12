@@ -1,0 +1,17 @@
+[Unit]
+Description=Encrypted CM4 and Home Assistant backup
+Wants=network-online.target
+After=network-online.target libvirtd.service docker.service
+StartLimitIntervalSec=3h
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/homelab-backup run
+UMask=0077
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=2h
+Restart=on-failure
+RestartSec=20min
+PrivateTmp=true

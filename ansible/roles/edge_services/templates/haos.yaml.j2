@@ -1,0 +1,12 @@
+http:
+  routers:
+    haos:
+      rule: 'Host(`ha.{{ homelab_service_domain }}`)'
+      entryPoints: [websecure]
+      tls: {}
+      service: haos
+  services:
+    haos:
+      loadBalancer:
+        servers:
+          - url: {{ haos_proxy_upstream | to_json }}
