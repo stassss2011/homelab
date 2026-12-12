@@ -1,6 +1,0 @@
----
-- name: Provision the Home Assistant OS virtual machine
-  hosts: haos_hosts
-  become: true
-  roles:
-    - haos

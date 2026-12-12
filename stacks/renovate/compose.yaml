@@ -9,12 +9,6 @@ services:
       RENOVATE_EXIT_CODE_FOR_ERRORS: 'true'
       RENOVATE_BASE_BRANCH_PATTERNS: '${RENOVATE_BASE_BRANCH_PATTERNS:-["main"]}'
       RENOVATE_CONFIG_FILE: /usr/src/app/homelab-policy.json
-      RENOVATE_TOKEN: ${RENOVATE_TOKEN:?Set RENOVATE_TOKEN in the local .env file}
+      RENOVATE_TOKEN: ${RENOVATE_TOKEN:?Use stacks/renovate/run-with-app.py to supply an installation token}
     volumes:
       - ../../renovate.json:/usr/src/app/homelab-policy.json:ro
-
-networks:
-  default:
-    driver_opts:
-      # Larger GitHub API requests stall on the lab uplink at the default MTU.
-      com.docker.network.driver.mtu: '1280'

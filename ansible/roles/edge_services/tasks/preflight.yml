@@ -1,0 +1,24 @@
+---
+- name: Check the Technitium password
+  ansible.builtin.assert:
+    that:
+      - technitium_admin_password | trim | length >= homelab_admin_password_min_length
+      - technitium_admin_password == technitium_admin_password | trim
+      - technitium_admin_password != dockhand_admin_password
+    fail_msg: >-
+      Set a distinct Technitium password of at least
+      {{ homelab_admin_password_min_length }} characters without surrounding spaces.
+      For the CM4 export CM4_TECHNITIUM_ADMIN_PASSWORD. See hardware/cm4/README.md.
+
+- name: Check the selected ACME environment
+  ansible.builtin.assert:
+    that:
+      - homelab_acme_environment in ['staging', 'production']
+    fail_msg: Select staging or production for homelab_acme_environment.
+
+- name: Check the Cloudflare and ACME credentials
+  ansible.builtin.assert:
+    that:
+      - edge_services_cloudflare_token | trim | length > 0
+      - "'@' in edge_services_acme_email"
+    fail_msg: Export CF_DNS_API_TOKEN and ACME_EMAIL before enabling HTTPS.

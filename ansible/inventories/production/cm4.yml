@@ -1,0 +1,47 @@
+---
+all:
+  hosts:
+    raspberrypi.local:
+      ansible_user: stas
+      ansible_python_interpreter: /usr/bin/python3
+
+      # NetworkManager bridges Ethernet to the HAOS guest. Wi-Fi is the fallback.
+      homelab_bridge_port: eth0
+      homelab_lan_interface: br0
+      homelab_wired_route_metric: 100
+      homelab_fallback_route_metric: 600
+
+      homelab_language: en
+      homelab_locale: en_US.UTF-8
+      homelab_timezone: Europe/Kyiv
+
+      homelab_proxy_network: homelab-proxy
+      homelab_dns_blocklists:
+        - https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts
+      homelab_service_domain: olenitut.pp.ua
+      homelab_acme_environment: production
+      homelab_apps_branch: main
+
+      homelab_admin_password_min_length: 12
+      cm4_backup_password: "{{ lookup('ansible.builtin.env', 'CM4_BACKUP_PASSWORD') }}"
+      dockhand_admin_user: stas
+      dockhand_admin_password: "{{ lookup('ansible.builtin.env', 'CM4_DOCKHAND_ADMIN_PASSWORD') }}"
+      technitium_admin_password: "{{ lookup('ansible.builtin.env', 'CM4_TECHNITIUM_ADMIN_PASSWORD') }}"
+
+      haos_mac: '52:54:00:19:fb:1f'
+      haos_proxy_upstream: http://192.168.0.10:80
+
+      cm4_fan_release: "0.1.1"
+      cm4_fan_load_i2c_dev: true
+      cm4_fan_package_sha256: "1985af210764118093c46aae012cab962f995185f03b2d30d24f37ab06b55e35"
+
+  children:
+    network_hosts:
+      hosts:
+        raspberrypi.local:
+    container_hosts:
+      hosts:
+        raspberrypi.local:
+    haos_hosts:
+      hosts:
+        raspberrypi.local:

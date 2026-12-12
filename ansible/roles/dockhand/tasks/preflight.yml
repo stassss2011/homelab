@@ -1,0 +1,19 @@
+---
+- name: Check the supported platform
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.os_family == 'Debian'
+      - ansible_facts.distribution_release == 'trixie'
+      - ansible_facts.architecture == 'aarch64'
+    fail_msg: This playbook requires a Trixie-based ARM64 host.
+
+- name: Check the service credentials from the controller environment
+  ansible.builtin.assert:
+    that:
+      - dockhand_admin_user | trim | length > 0
+      - dockhand_admin_password == dockhand_admin_password | trim
+      - dockhand_admin_password | trim | length >= homelab_admin_password_min_length
+    fail_msg: >-
+      Set the Dockhand user and a password of at least
+      {{ homelab_admin_password_min_length }} characters without surrounding spaces.
+      For the CM4 export CM4_DOCKHAND_ADMIN_PASSWORD. See hardware/cm4/README.md.

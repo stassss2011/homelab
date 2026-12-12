@@ -1,0 +1,139 @@
+---
+- name: Require a production backup password from the controller
+  ansible.builtin.assert:
+    that:
+      - inventory_hostname == 'raspberrypi.local'
+      - cm4_backup_password | trim | length >= homelab_admin_password_min_length
+      - cm4_backup_password == cm4_backup_password | trim
+    fail_msg: Run hardware/cm4/prepare-passwords.py and use the production inventory.
+
+- name: Install backup tools
+  ansible.builtin.apt:
+    name: [restic, unzip]
+    state: present
+    install_recommends: false
+
+# The Trixie rclone 1.60.1 package fails OneDrive multipart uploads.
+- name: Install an isolated rclone build for the backup job
+  vars:
+    cm4_backup_rclone_version: "1.76.1"
+    cm4_backup_rclone_release: "rclone-v{{ cm4_backup_rclone_version }}-linux-arm64"
+    cm4_backup_rclone_directory: /usr/local/lib/homelab-backup
+    cm4_backup_rclone_sha256: 80f1eda994a7488173c699743d6cfdb03b163ebd7ca39bb782cf0bd2bec889c0
+  block:
+    - name: Check the installed rclone executable
+      ansible.builtin.stat:
+        path: "{{ cm4_backup_rclone_directory }}/rclone"
+        checksum_algorithm: sha256
+      register: cm4_backup_rclone
+
+    - name: Download and install the pinned executable when needed
+      when:
+        - not ansible_check_mode
+        - cm4_backup_rclone.stat.checksum | default('') != cm4_backup_rclone_sha256
+      block:
+        - name: Stage the release in a temporary directory
+          ansible.builtin.tempfile:
+            state: directory
+            prefix: cm4-rclone-
+          register: cm4_backup_rclone_stage
+
+        - name: Verify the ARM64 release archive
+          ansible.builtin.get_url:
+            url: "https://downloads.rclone.org/v{{ cm4_backup_rclone_version }}/{{ cm4_backup_rclone_release }}.zip"
+            dest: "{{ cm4_backup_rclone_stage.path }}/{{ cm4_backup_rclone_release }}.zip"
+            checksum: sha256:3eef4b7ed3f71f9d8c37ab63939caafb35f61441819bb91c53b4ce5c1181c698
+            mode: '0600'
+            timeout: 90
+
+        - name: Create the private tool directory
+          ansible.builtin.file:
+            path: "{{ cm4_backup_rclone_directory }}"
+            state: directory
+            mode: '0755'
+
+        - name: Extract only the rclone executable
+          ansible.builtin.unarchive:
+            src: "{{ cm4_backup_rclone_stage.path }}/{{ cm4_backup_rclone_release }}.zip"
+            dest: "{{ cm4_backup_rclone_stage.path }}"
+            remote_src: true
+            include: ["{{ cm4_backup_rclone_release }}/rclone"]
+
+        - name: Install the verified rclone executable
+          ansible.builtin.copy:
+            src: "{{ cm4_backup_rclone_stage.path }}/{{ cm4_backup_rclone_release }}/rclone"
+            dest: "{{ cm4_backup_rclone_directory }}/rclone"
+            remote_src: true
+            owner: root
+            group: root
+            mode: '0755'
+      always:
+        - name: Remove this run's archive and extracted files
+          ansible.builtin.file:
+            path: "{{ cm4_backup_rclone_stage.path }}"
+            state: absent
+          when: cm4_backup_rclone_stage.path is defined
+
+- name: Restrict backup directories to root
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+  loop:
+    - /etc/homelab-backup
+    - /var/lib/homelab-backup
+
+- name: Install the recovery password once
+  ansible.builtin.copy:
+    content: "{{ cm4_backup_password }}\n"
+    dest: /etc/homelab-backup/password
+    force: false
+    owner: root
+    group: root
+    mode: '0600'
+  diff: false
+  no_log: true
+
+- name: Read installed recovery password for comparison
+  ansible.builtin.slurp:
+    src: /etc/homelab-backup/password
+  register: cm4_backup_installed_password
+  no_log: true
+  when: not ansible_check_mode
+
+- name: Refuse a mismatched recovery password
+  ansible.builtin.assert:
+    that: (cm4_backup_installed_password.content | b64decode | trim) == cm4_backup_password
+  no_log: true
+  when: not ansible_check_mode
+
+- name: Install snapshot and verification commands
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/usr/local/sbin/{{ item }}"
+    mode: '0700'
+  loop:
+    - homelab-backup
+    - homelab-snapshot.py
+
+- name: Create the local encrypted repository
+  ansible.builtin.command: /usr/local/sbin/homelab-backup init
+  args:
+    creates: /var/lib/homelab-backup/repo/config
+
+- name: Install nightly systemd units
+  ansible.builtin.copy:
+    src: "homelab-backup.{{ item }}"
+    dest: "/etc/systemd/system/homelab-backup.{{ item }}"
+    mode: '0644'
+  loop: [service, timer]
+  register: cm4_backup_units
+
+- name: Schedule nightly backups
+  ansible.builtin.systemd_service:
+    name: homelab-backup.timer
+    enabled: true
+    state: started
+    daemon_reload: "{{ cm4_backup_units.changed }}"

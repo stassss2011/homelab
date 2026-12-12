@@ -1,0 +1,10 @@
+---
+edge_services_directory: /opt/homelab-edge
+edge_services_redirect_http: "{{ homelab_acme_environment == 'production' }}"
+edge_services_cloudflare_token: "{{ lookup('ansible.builtin.env', 'CF_DNS_API_TOKEN') }}"
+edge_services_acme_email: "{{ lookup('ansible.builtin.env', 'ACME_EMAIL') }}"
+edge_services_dashboard_routes:
+  - service: dockhand
+    path: /login
+  - service: dns
+    path: /

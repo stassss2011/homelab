@@ -1,1 +1,16 @@
-/.env
+# Local credentials, keys and generated images
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+/.artifacts/
+
+# Development tools
+/.venv/
+/.ansible/
+.ruff_cache/
+__pycache__/
+*.py[cod]
+*.retry
+.DS_Store

@@ -1,0 +1,113 @@
+---
+- name: Check the HAOS bridge
+  ansible.builtin.stat:
+    path: "/sys/class/net/{{ homelab_lan_interface }}/bridge"
+  register: haos_bridge_device
+
+- name: Require a bridge before attaching the guest
+  ansible.builtin.assert:
+    that: haos_bridge_device.stat.isdir | default(false)
+    fail_msg: Configure the LAN bridge with network.yml before provisioning HAOS.
+
+- name: Install the pinned KVM and UEFI packages
+  ansible.builtin.apt:
+    name: "{{ haos_packages }}"
+    state: present
+    cache_valid_time: 3600
+    install_recommends: false
+    allow_downgrade: true
+
+- name: Start libvirt
+  ansible.builtin.systemd_service:
+    name: libvirtd.service
+    enabled: true
+    state: started
+
+- name: Provision and start the HAOS guest
+  when: not ansible_check_mode
+  vars:
+    haos_disk: "/var/lib/libvirt/images/{{ haos_name }}.qcow2"
+    haos_domain_xml: "/etc/libvirt/{{ haos_name }}.xml"
+  block:
+    - name: Check whether the HAOS guest disk already exists
+      ansible.builtin.stat:
+        path: "{{ haos_disk }}"
+        get_checksum: false
+        get_mime: false
+      register: haos_existing_disk
+
+    - name: Install the guest disk only on first provision
+      when: not haos_existing_disk.stat.exists
+      vars:
+        haos_archive: "{{ haos_stage.path }}/image.qcow2.xz"
+        haos_extracted: "{{ haos_stage.path }}/image.qcow2"
+      block:
+        - name: Stage the image on the guest disk filesystem
+          ansible.builtin.tempfile:
+            state: directory
+            path: "{{ haos_disk | dirname }}"
+            prefix: .haos-
+          register: haos_stage
+
+        - name: Download the pinned ARM64 image and verify its SHA-256
+          ansible.builtin.get_url:
+            url: "https://github.com/home-assistant/operating-system/releases/download/{{ haos_version }}/haos_generic-aarch64-{{ haos_version }}.qcow2.xz"
+            dest: "{{ haos_archive }}"
+            checksum: "sha256:{{ haos_image_sha256 }}"
+            mode: '0600'
+            timeout: 60
+
+        - name: Extract, check and install the guest disk without overwriting an existing disk
+          ansible.builtin.shell: |
+            set -eu
+            xz -d {{ haos_archive | quote }}
+            qemu-img check {{ haos_extracted | quote }}
+            ln -T {{ haos_extracted | quote }} {{ haos_disk | quote }}
+          args:
+            creates: "{{ haos_disk }}"
+      always:
+        - name: Remove this run's image staging directory
+          ansible.builtin.file:
+            path: "{{ haos_stage.path }}"
+            state: absent
+          when: haos_stage.path is defined
+
+    - name: Render the persistent HAOS domain definition
+      ansible.builtin.template:
+        src: domain.xml.j2
+        dest: "{{ haos_domain_xml }}"
+        mode: '0644'
+      register: haos_domain_definition
+
+    - name: List defined libvirt guests
+      ansible.builtin.command: virsh --connect qemu:///system list --all --name
+      register: haos_defined_guests
+      changed_when: false
+
+    - name: Define the HAOS guest
+      ansible.builtin.command:
+        argv: [virsh, --connect, 'qemu:///system', define, "{{ haos_domain_xml }}"]
+      changed_when: true
+      when: haos_domain_definition.changed or haos_name not in haos_defined_guests.stdout_lines
+
+    - name: List guests configured to start with the host
+      ansible.builtin.command: virsh --connect qemu:///system list --all --autostart --name
+      register: haos_autostart_guests
+      changed_when: false
+
+    - name: Enable HAOS guest autostart
+      ansible.builtin.command:
+        argv: [virsh, --connect, 'qemu:///system', autostart, "{{ haos_name }}"]
+      changed_when: true
+      when: haos_name not in haos_autostart_guests.stdout_lines
+
+    - name: List active guests
+      ansible.builtin.command: virsh --connect qemu:///system list --name
+      register: haos_active_guests
+      changed_when: false
+
+    - name: Start HAOS
+      ansible.builtin.command:
+        argv: [virsh, --connect, 'qemu:///system', start, "{{ haos_name }}"]
+      changed_when: true
+      when: haos_name not in haos_active_guests.stdout_lines

@@ -1,5 +1,0 @@
----
-- ansible.builtin.import_playbook: network.yml
-- ansible.builtin.import_playbook: infrastructure.yml
-- ansible.builtin.import_playbook: haos.yml
-- ansible.builtin.import_playbook: renovate.yml

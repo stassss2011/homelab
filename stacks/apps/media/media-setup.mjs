@@ -5,22 +5,32 @@ import { setTimeout as delay } from 'node:timers/promises';
 const jackettHost = 'http://jackett:9117/api/v2.0/indexers/all/results/torznab';
 const jackettName = 'Local Jackett';
 
+// JSON parse errors can include fragments of credentials in container logs.
+function parseSettings(text, source) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`Invalid JSON from ${source}`);
+  }
+}
+
 async function post(path, data) {
   const response = await fetch(`http://torrserver:8090${path}`, {
     method: 'POST',
+    redirect: 'error',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
     signal: AbortSignal.timeout(5000),
   });
   if (!response.ok) throw new Error(`${path} returned HTTP ${response.status}`);
-  return response;
+  return response.text();
 }
 
 async function connectJackett() {
-  const config = JSON.parse(await readFile('/jackett/Jackett/ServerConfig.json', 'utf8'));
+  const config = parseSettings(await readFile('/jackett/Jackett/ServerConfig.json', 'utf8'), 'Jackett');
   const key = Object.entries(config).find(([name]) => name.toLowerCase() === 'apikey')?.[1];
   if (typeof key !== 'string' || !key) throw new Error('Jackett has not generated an API key');
-  const test = await (await post('/torznab/test', { host: jackettHost, key })).json();
+  const test = parseSettings(await post('/torznab/test', { host: jackettHost, key }), 'Torznab');
   if (!test.success) throw new Error('TorrServer could not validate Jackett Torznab');
   return key;
 }
@@ -36,7 +46,7 @@ for (let attempt = 0; attempt < 15; attempt += 1) {
   }
 }
 
-const settings = await (await post('/settings', { action: 'get' })).json();
+const settings = parseSettings(await post('/settings', { action: 'get' }), 'TorrServer');
 const sources = settings.TorznabUrls ?? [];
 const managed = sources.find((source) => source.Name === jackettName || source.Host === jackettHost);
 

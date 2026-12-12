@@ -1,0 +1,11 @@
+---
+- name: Check host prerequisites
+  ansible.builtin.import_playbook: preflight.yml
+- name: Configure Ethernet and Wi-Fi
+  ansible.builtin.import_playbook: network.yml
+- name: Provision the container stacks
+  ansible.builtin.import_playbook: infrastructure.yml
+- name: Provision Home Assistant OS
+  ansible.builtin.import_playbook: haos.yml
+- name: Configure dependency updates
+  ansible.builtin.import_playbook: renovate.yml

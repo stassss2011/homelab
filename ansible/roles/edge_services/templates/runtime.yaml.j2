@@ -1,0 +1,58 @@
+services:
+  traefik:
+    labels:
+      # Compose checks labels for changes, but keeps existing file-secret mounts.
+      homelab.cloudflare-token-revision: '{{ edge_services_cloudflare_token_file.stat.mtime | default(0) }}'
+    command:
+      - --entrypoints.web.address=:80
+      - --entrypoints.telemetry.address=:8080
+      - --api=true
+      - --api.dashboard=false
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.network={{ homelab_proxy_network }}
+{% if haos_proxy_upstream is defined %}
+      - --providers.file.directory=/etc/traefik/routes
+{% endif %}
+      - --entrypoints.websecure.address=:443
+      - --entrypoints.websecure.http.tls.certresolver=letsencrypt
+      - '--entrypoints.websecure.http.tls.domains[0].main=*.{{ homelab_service_domain }}'
+      - {{ ('--certificatesresolvers.letsencrypt.acme.email=' ~ edge_services_acme_email) | to_json }}
+      - --certificatesresolvers.letsencrypt.acme.storage=/acme/{{ homelab_acme_environment }}.json
+      - --certificatesresolvers.letsencrypt.acme.dnschallenge.provider=cloudflare
+      - --certificatesresolvers.letsencrypt.acme.dnschallenge.resolvers=technitium:53
+{% if homelab_acme_environment == 'staging' %}
+      - --certificatesresolvers.letsencrypt.acme.caserver=https://acme-staging-v02.api.letsencrypt.org/directory
+{% endif %}
+{% if edge_services_redirect_http %}
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+{% endif %}
+    environment:
+      TZ: {{ homelab_timezone | to_json }}
+      CF_DNS_API_TOKEN_FILE: /run/secrets/cloudflare_dns_token
+    ports:
+      - '{{ homelab_lan_ipv4 }}:80:80/tcp'
+      - '{{ homelab_lan_ipv4 }}:443:443/tcp'
+    secrets:
+      - cloudflare_dns_token
+    volumes:
+{% if haos_proxy_upstream is defined %}
+      - '{{ edge_services_directory }}/routes:/etc/traefik/routes:ro'
+{% endif %}
+      - '{{ edge_services_directory }}/acme:/acme'
+
+  technitium:
+    labels:
+      homepage.href: 'https://dns.{{ homelab_service_domain }}/'
+      traefik.http.routers.dns.rule: 'Host(`dns.{{ homelab_service_domain }}`)'
+      traefik.http.routers.dns-https.rule: 'Host(`dns.{{ homelab_service_domain }}`)'
+      traefik.http.routers.dns-https.entrypoints: websecure
+      traefik.http.routers.dns-https.service: dns
+    environment:
+      TZ: {{ homelab_timezone | to_json }}
+      DNS_SERVER_DOMAIN: 'dns.{{ homelab_service_domain }}'
+    ports:
+      - '{{ homelab_lan_ipv4 }}:53:53/tcp'
+      - '{{ homelab_lan_ipv4 }}:53:53/udp'
+      - '127.0.0.1:15380:5380/tcp'
+    volumes:
+      - '{{ edge_services_directory }}/technitium:/etc/dns'
