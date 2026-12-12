@@ -1,53 +1,6 @@
-services:
-  traefik:
-    extends:
-      file: ${HOMELAB_EDGE_RUNTIME:-/opt/homelab-edge/runtime/compose.yaml}
-      service: traefik
-    image: traefik:v3.8.0@sha256:00c9734983e74ae35a1fc18eaee9e9da13f3dde95c4e45b3b8c3b60e0dbd2d17
-    restart: unless-stopped
-    labels:
-      dockhand.update: 'false'
-      homepage.group: Infrastructure
-      homepage.name: Traefik
-      homepage.icon: /icons/traefik.png
-      homepage.description: Private HTTPS and routing
-      homepage.weight: '30'
-      homepage.widget.type: traefik
-      homepage.widget.url: http://traefik:8080
-      traefik.enable: 'true'
-      traefik.http.routers.traefik-overview.entrypoints: telemetry
-      traefik.http.routers.traefik-overview.rule: Path(`/api/overview`) && Method(`GET`)
-      traefik.http.routers.traefik-overview.service: api@internal
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    networks: [proxy]
-
-  technitium:
-    extends:
-      file: ${HOMELAB_EDGE_RUNTIME:-/opt/homelab-edge/runtime/compose.yaml}
-      service: technitium
-    image: technitium/dns-server:15.6.2@sha256:eb48ac5c135f4ab936b536f74f853d53e15ab39ef37fdbc9598a089b90d9f245
-    restart: unless-stopped
-    labels:
-      dockhand.update: 'false'
-      homepage.group: Infrastructure
-      homepage.name: Technitium
-      homepage.icon: mdi-dns
-      homepage.description: LAN DNS and filtering
-      homepage.weight: '20'
-      homepage.widget.type: technitium
-      homepage.widget.url: http://technitium:5380
-      homepage.widget.key: '{{HOMEPAGE_FILE_TECHNITIUM_KEY}}'
-      homepage.widget.fields: '["totalQueries","totalRecursive","totalCached","totalBlocked"]'
-      traefik.enable: 'true'
-      traefik.http.routers.dns.entrypoints: web
-      traefik.http.services.dns.loadbalancer.server.port: '5380'
-    environment:
-      DNS_SERVER_ADMIN_PASSWORD_FILE: /run/secrets/technitium_admin_password
-      DNS_SERVER_RECURSION: AllowOnlyForPrivateNetworks
-    secrets:
-      - technitium_admin_password
-    networks: [proxy]
+include:
+  - traefik/compose.yaml
+  - technitium/compose.yaml
 
 networks:
   proxy:

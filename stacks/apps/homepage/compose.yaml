@@ -1,0 +1,52 @@
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:v2.9.1@sha256:62d91aa40aaa6ce04facb0d378d683f0b1e1b55c5d529153ecf589d87e5fd35e
+    restart: unless-stopped
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: home.olenitut.pp.ua
+      HOMEPAGE_FILE_TECHNITIUM_KEY: /run/homepage/technitium-token
+      HOMEPAGE_FILE_JACKETT_KEY: /run/homepage/jackett/key
+      HOMEPAGE_FILE_HA_WIDGETS: /run/homepage/home-assistant-widgets.json
+      TZ: Europe/Kyiv
+    volumes:
+      - ./config:/app/config
+      - ./icons:/app/public/icons:ro
+      - ${HOMELAB_HOMEPAGE_DATA:-/opt/homelab-edge/homepage}:/run/homepage:ro
+      - homepage-docker-socket:/run/homepage-docker:ro
+    configs:
+      - source: homepage-docker
+        target: /app/config/docker.yaml
+    depends_on:
+      - homepage-docker-proxy
+    labels:
+      dockhand.update: 'false'
+      homepage.config.revision: '5'
+      traefik.enable: 'true'
+      traefik.http.routers.home.rule: Host(`home.olenitut.pp.ua`)
+      traefik.http.routers.home.entrypoints: web
+      traefik.http.routers.home-https.rule: Host(`home.olenitut.pp.ua`)
+      traefik.http.routers.home-https.entrypoints: websecure
+      traefik.http.routers.home-https.tls: 'true'
+      traefik.http.services.home.loadbalancer.server.port: '3000'
+    networks: [proxy]
+
+  homepage-docker-proxy:
+    image: ghcr.io/wollomatic/socket-proxy:1.14.0@sha256:b9e5b7e320287ea329229c9cbe9c2f78492befe408c4510c6c76cd897696fa88
+    restart: unless-stopped
+    user: '0:0'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    network_mode: none
+    command:
+      - -proxysocketendpoint=/run/homepage-docker/docker.sock
+      - '-allowGET=^(/v1\.[0-9]+)?/containers/(json|[a-f0-9]{64}/stats)$'
+    labels:
+      dockhand.update: 'false'
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - homepage-docker-socket:/run/homepage-docker
+
+configs:
+  homepage-docker:
+    file: ./docker.yaml

@@ -151,7 +151,7 @@ physical cable-unplug test.
 
 On an Apple M3 or later with macOS 15 or later, start a separate Lima instance
 with nested KVM and a second virtual Ethernet link to simulate Wi-Fi fallback.
-Use the `lab/technitium` checkout so the playbook and Dockhand track the same code.
+Use the `main` checkout so the playbook and Dockhand track the same code.
 
 ```sh
 limactl start --tty=false --name homelab-rebuild-check --nested-virt \
@@ -176,9 +176,11 @@ lab_ip=$(limactl shell homelab-rebuild-check ip -o -4 address show dev br0 | awk
 sh 1_rpi_setup/lab/check-services.sh "$lab_ip"
 ```
 
-Dockhand polls the lab branch every two minutes. It deploys the edge services
-from `stacks/edge/compose.yaml` and Homepage, Jackett, and TorrServer from
-`stacks/apps/compose.yaml` as separate projects. Change the `homepage.config.revision` label
+Dockhand polls `main` every two minutes. It deploys two Compose projects.
+`stacks/edge/compose.yaml` includes Traefik and Technitium.
+`stacks/apps/compose.yaml` includes the Homepage module and the media module
+with Jackett, TorrServer, and their setup job. Keep each module's relative
+config files inside its folder. Change the `homepage.config.revision` label
 together with Homepage config to recreate that container on deployment.
 
 If a deployment breaks startup, revert the app change on the branch Dockhand
@@ -258,7 +260,7 @@ sh 1_rpi_setup/lab/check-apps-startup.sh
 ### Run Renovate locally
 
 The Renovate Compose job targets `stassss2011/homelab` and opens update PRs
-against `lab/rebuild`. It reads the checkout's `renovate.json` to check Compose
+against `main`. It reads the checkout's `renovate.json` to check Compose
 image pins, the Ansible-managed Dockhand image pin, and GitHub Actions.
 
 Register a private GitHub App you own and install it on `homelab` only. Keep

@@ -61,7 +61,7 @@ def installation_token(client_id, key_file):
 if __name__ == '__main__':
     token = installation_token(os.environ['RENOVATE_APP_CLIENT_ID'], os.environ['RENOVATE_APP_KEY_FILE'])
     compose_file = Path(__file__).resolve().with_name('compose.yaml')
-    branch = os.environ.get('RENOVATE_BASE_BRANCH') or 'lab/rebuild'
+    branch = os.environ.get('RENOVATE_BASE_BRANCH') or 'main'
     os.execvpe('docker', [
         'docker', 'compose', '--project-name', 'homelab-renovate', '-f', str(compose_file),
         'run', '--rm', 'renovate', *sys.argv[1:],

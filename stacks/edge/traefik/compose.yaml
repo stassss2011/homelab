@@ -1,0 +1,23 @@
+services:
+  traefik:
+    extends:
+      file: ${HOMELAB_EDGE_RUNTIME:-/opt/homelab-edge/runtime/compose.yaml}
+      service: traefik
+    image: traefik:v3.8.0@sha256:00c9734983e74ae35a1fc18eaee9e9da13f3dde95c4e45b3b8c3b60e0dbd2d17
+    restart: unless-stopped
+    labels:
+      dockhand.update: 'false'
+      homepage.group: Infrastructure
+      homepage.name: Traefik
+      homepage.icon: /icons/traefik.png
+      homepage.description: Private HTTPS and routing
+      homepage.weight: '30'
+      homepage.widget.type: traefik
+      homepage.widget.url: http://traefik:8080
+      traefik.enable: 'true'
+      traefik.http.routers.traefik-overview.entrypoints: telemetry
+      traefik.http.routers.traefik-overview.rule: Path(`/api/overview`) && Method(`GET`)
+      traefik.http.routers.traefik-overview.service: api@internal
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [proxy]
