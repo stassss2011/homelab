@@ -2,7 +2,8 @@
 
 From a trusted LAN client with `dig` and `curl`, run the following check
 after a deployment. It asks Technitium directly for each of the six service
-addresses and verifies HTTPS against the Pi.
+addresses, checks for empty successful AAAA and HTTPS record responses on
+these IPv4-only names, and verifies trusted HTTPS against the Pi.
 
 ```sh
 sh scripts/check-services.sh 192.168.0.3
@@ -61,6 +62,14 @@ single-level names in the service domain. The HAOS file-provider route adds
 its own record. Technitium resolves other names recursively and applies the
 list of blocklists in `homelab_dns_blocklists`, including StevenBlack's hosts
 list.
+
+The sync installs Technitium's [NO DATA app](https://github.com/TechnitiumSoftware/DnsServer/blob/v15.6.2/Apps/NoDataApp/App.cs)
+from a checksum-pinned archive on first use. Each managed IPv4 name gets an
+APP record to answer missing record types with an empty `NOERROR` response.
+Without this, the forwarder can return a public `NXDOMAIN` for a local name.
+The parent zone continues to forward other names, including the wildcard
+certificate's `_acme-challenge` TXT lookup. The timer removes its APP record
+when a service disappears and leaves manually created records alone.
 
 Add `homepage.group`, `homepage.name`, and `homepage.href` alongside the
 Traefik labels to make the app appear on Homepage. Its local socket proxy
