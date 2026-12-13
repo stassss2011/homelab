@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Reconcile Traefik router labels with the local Technitium resolver."""
 
+import hashlib
 import ipaddress
 import json
 import re
@@ -12,16 +13,48 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 MANAGED = "homelab service discovery"
+NO_DATA = "NO DATA"
+NO_DATA_CLASS = "NoData.App"
+NO_DATA_URL = "https://download.technitium.com/dns/apps/NoDataApp-v6.zip"
+NO_DATA_SHA256 = "472db3b3f368b928538b55056d7d3c79cec48898826ba5f8cb0ebc587d815893"
 
 
-def api(path, token=None, **params):
+def api(path, token=None, *, archive=None, **params):
     headers = {"Authorization": f"Bearer {token}"} if token else {}
-    request = Request(f"http://127.0.0.1:15380/api/{path}", urlencode(params).encode(), headers)
-    with urlopen(request, timeout=8) as response:
+    url = f"http://127.0.0.1:15380/api/{path}"
+    if archive is None:
+        body = urlencode(params).encode()
+    else:
+        url += "?" + urlencode(params)
+        boundary = secrets.token_hex(16)
+        headers["Content-Type"] = f"multipart/form-data; boundary={boundary}"
+        body = (
+            f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="app.zip"\r\n'
+            "Content-Type: application/zip\r\n\r\n".encode()
+            + archive
+            + f"\r\n--{boundary}--\r\n".encode()
+        )
+    with urlopen(Request(url, body, headers), timeout=15) as response:
         data = json.load(response)
     if data["status"] != "ok":
         raise RuntimeError(f"{path}: {data.get('errorMessage', data['status'])}")
     return data
+
+
+def ensure_no_data(token):
+    apps = api("apps/list", token)["response"]["apps"]
+    app = next((app for app in apps if app["name"] == NO_DATA), None)
+    if app is None:
+        with urlopen(NO_DATA_URL, timeout=15) as response:
+            archive = response.read()
+        if hashlib.sha256(archive).hexdigest() != NO_DATA_SHA256:
+            raise RuntimeError("Technitium NO DATA archive checksum mismatch")
+        app = api("apps/install", token, name=NO_DATA, archive=archive)["response"]["installedApp"]
+    if not any(
+        handler["classPath"] == NO_DATA_CLASS and handler["isAppRecordRequestHandler"]
+        for handler in app["dnsApps"]
+    ):
+        raise RuntimeError("Technitium NO DATA handler is unavailable")
 
 
 def router_hostnames(domain):
@@ -131,6 +164,42 @@ def sync_records(token, domain, address, names):
     for name, address in sorted(managed - desired):
         api("zones/records/delete", token, zone=domain, domain=name, type="A", ipAddress=address)
         print(f"Removed {name} {address}")
+
+    # Technitium consults APP only when the requested type has no local answer.
+    # Keep the parent forwarder for public names, including _acme-challenge.
+    manual = current.keys() - managed
+    local = {name for name, _ in desired - manual}
+    sync_no_data(token, domain, local, records)
+
+
+def sync_no_data(token, domain, names, records):
+    apps = {r["name"]: r for r in records if r["type"] == "APP"}
+    managed = {
+        name
+        for name, record in apps.items()
+        if record.get("comments") == MANAGED
+        and record["rData"].get("appName") == NO_DATA
+        and record["rData"].get("classPath") == NO_DATA_CLASS
+    }
+    for name in sorted(managed - names):
+        api("zones/records/delete", token, zone=domain, domain=name, type="APP")
+        print(f"Removed NO DATA for {name}")
+    if names:
+        ensure_no_data(token)
+    for name in sorted(names - apps.keys()):
+        api(
+            "zones/records/add",
+            token,
+            zone=domain,
+            domain=name,
+            type="APP",
+            appName=NO_DATA,
+            classPath=NO_DATA_CLASS,
+            recordData=json.dumps({"blockedTypes": ["ANY"]}),
+            ttl=30,
+            comments=MANAGED,
+        )
+        print(f"Added NO DATA for {name}")
 
 
 def main(config_path):

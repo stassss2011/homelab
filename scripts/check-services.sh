@@ -12,6 +12,16 @@ check() {
     return 1
   fi
 
+  # TYPE65 is HTTPS, including on older versions of dig shipped with macOS.
+  for type in AAAA TYPE65; do
+    if ! reply=$(dig +noall +comments +time=3 +tries=1 "@$lan_ip" "$hostname" -t "$type") ||
+      ! printf '%s\n' "$reply" | grep -q 'status: NOERROR,' ||
+      ! printf '%s\n' "$reply" | grep -q 'ANSWER: 0,'; then
+      printf '%s: expected an empty NOERROR answer for %s\n' "$hostname" "$type" >&2
+      return 1
+    fi
+  done
+
   if ! status=$(curl -q --silent --show-error --noproxy '*' --max-time 10 \
     --output /dev/null --write-out '%{http_code}' --resolve "$hostname:443:$address" \
     "https://$hostname$2"); then
@@ -22,7 +32,7 @@ check() {
     printf '%s%s: expected HTTP 200, got %s\n' "$hostname" "$2" "$status" >&2
     return 1
   fi
-  printf '%s: DNS and trusted HTTPS OK\n' "$hostname"
+  printf '%s: DNS (A, AAAA, HTTPS) and trusted HTTPS OK\n' "$hostname"
 }
 
 # Report every broken route in one run while still failing the check.
