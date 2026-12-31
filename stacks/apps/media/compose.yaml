@@ -38,7 +38,7 @@ services:
     environment:
       TZ: Europe/Kyiv
     healthcheck:
-      test: [CMD, curl, -fsS, --max-time, '3', 'http://127.0.0.1:8191/health']
+      test: [CMD, curl, -fsS, --max-time, '3', 'http://127.0.0.1:8191/openapi.json']
       interval: 30s
       timeout: 5s
       start_period: 45s
