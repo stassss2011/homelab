@@ -31,17 +31,14 @@ services:
       traefik.http.services.jackett.loadbalancer.server.port: '9117'
     networks: [proxy, jackett-solver]
 
-  flaresolverr:
-    image: ghcr.io/flaresolverr/flaresolverr:v3.5.2@sha256:c80ae007ce2ccdcd217a12426e4f039ef763ff90738c808d38810c3e59323767
+  byparr:
+    image: ghcr.io/thephaseless/byparr:3.1.1@sha256:c66fa161187b8fa527bfad7eefa2647ea1c553f77df68cbffd6fe83366d1787b
     restart: unless-stopped
+    shm_size: 512mb
     environment:
       TZ: Europe/Kyiv
     healthcheck:
-      test:
-        - CMD
-        - /usr/local/bin/python
-        - -c
-        - "from urllib.request import urlopen; urlopen('http://127.0.0.1:8191/health', timeout=3)"
+      test: [CMD, curl, -fsS, --max-time, '3', 'http://127.0.0.1:8191/health']
       interval: 30s
       timeout: 5s
       start_period: 45s
