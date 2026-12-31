@@ -95,10 +95,10 @@ The setup service reads Jackett's instance key from its data volume, checks
 the connection, and preserves the other TorrServer search sources. Configure
 the indexers you want to use in Jackett.
 
-The media stack also runs FlareSolverr. Jackett sets its solver URL to
-`http://flaresolverr:8191` on startup and reaches it over their shared Docker
-network. Check its health from the Jackett container at `/health` on port
-8191.
+The media stack runs TRAWL. Jackett sets its **FlareSolverr API URL** to
+`http://trawl:8191` on startup and reaches it over their shared Docker network.
+TRAWL supports the form POST used by the RuTracker indexer. The Compose smoke
+test calls TRAWL's API against Jackett's local health endpoint.
 
 Keep TorrServer's admin route private. Its settings and Torznab download
 links can include the Jackett API key. A browser-facing catalog needs
