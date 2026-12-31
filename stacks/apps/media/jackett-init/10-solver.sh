@@ -3,7 +3,7 @@ set -eu
 
 config_dir=/config/Jackett
 config_file="$config_dir/ServerConfig.json"
-solver_url=http://trawl:8191
+solver_url=${JACKETT_SOLVER_URL:?Set JACKETT_SOLVER_URL to the solver API address}
 owner="abc:$(id -gn abc)"
 
 if [ ! -d "$config_dir" ]; then
