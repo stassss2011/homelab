@@ -31,14 +31,15 @@ services:
       traefik.http.services.jackett.loadbalancer.server.port: '9117'
     networks: [proxy, jackett-solver]
 
-  byparr:
-    image: ghcr.io/thephaseless/byparr:3.1.1@sha256:c66fa161187b8fa527bfad7eefa2647ea1c553f77df68cbffd6fe83366d1787b
+  trawl:
+    image: ghcr.io/germondai/trawl:2.1.0-baseline@sha256:ef80d07f88fca8aa509a222e65ea7bb0577202f20a6d39d15f1496b1f3d0d47a
     restart: unless-stopped
-    shm_size: 512mb
+    shm_size: 1gb
     environment:
       TZ: Europe/Kyiv
+      SESSION_CACHE_DRIVER: memory
     healthcheck:
-      test: [CMD, curl, -fsS, --max-time, '3', 'http://127.0.0.1:8191/openapi.json']
+      test: [CMD, curl, -fsS, --max-time, '3', 'http://127.0.0.1:8191/health']
       interval: 30s
       timeout: 5s
       start_period: 45s

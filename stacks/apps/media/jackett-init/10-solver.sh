@@ -3,7 +3,7 @@ set -eu
 
 config_dir=/config/Jackett
 config_file="$config_dir/ServerConfig.json"
-solver_url=http://byparr:8191
+solver_url=http://trawl:8191
 owner="abc:$(id -gn abc)"
 
 if [ ! -d "$config_dir" ]; then
