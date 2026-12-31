@@ -6,6 +6,8 @@ networks:
   proxy:
     name: homelab-proxy
     external: true
+  jackett-solver:
+    driver: bridge
 
 volumes:
   homepage-docker-socket:

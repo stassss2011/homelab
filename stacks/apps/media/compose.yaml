@@ -9,6 +9,7 @@ services:
       AUTO_UPDATE: 'false'
     volumes:
       - jackett:/config
+      - ./jackett-init:/custom-cont-init.d:ro
     labels:
       dockhand.update: 'false'
       homepage.group: Home & Media
@@ -28,7 +29,26 @@ services:
       traefik.http.routers.jackett-https.entrypoints: websecure
       traefik.http.routers.jackett-https.tls: 'true'
       traefik.http.services.jackett.loadbalancer.server.port: '9117'
-    networks: [proxy]
+    networks: [proxy, jackett-solver]
+
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:v3.5.2@sha256:c80ae007ce2ccdcd217a12426e4f039ef763ff90738c808d38810c3e59323767
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Kyiv
+    healthcheck:
+      test:
+        - CMD
+        - /usr/local/bin/python
+        - -c
+        - "from urllib.request import urlopen; urlopen('http://127.0.0.1:8191/health', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      start_period: 45s
+      retries: 3
+    labels:
+      dockhand.update: 'false'
+    networks: [jackett-solver]
 
   torrserver:
     image: ghcr.io/yourok/torrserver:MatriX.153@sha256:75e1427188bafa0e184ba96e7c7fabb0042cf2827d0d8c7aeb53e88ba10aece7
