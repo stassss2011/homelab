@@ -43,9 +43,11 @@ mkdir -p "$HOMELAB_HOMEPAGE_DATA/jackett"
 chmod 0733 "$HOMELAB_HOMEPAGE_DATA/jackett"
 touch "$HOMELAB_HOMEPAGE_DATA/jackett/key" "$HOMELAB_HOMEPAGE_DATA/technitium-token"
 printf '[]\n' > "$HOMELAB_HOMEPAGE_DATA/home-assistant-widgets.json"
-compose up --detach --wait --wait-timeout 120 homepage jackett torrserver
+compose up --detach --wait --wait-timeout 120 homepage jackett torrserver flaresolverr
 compose run --rm --no-deps media-setup
 test -s "$HOMELAB_HOMEPAGE_DATA/jackett/key"
+compose exec -T jackett jq -e '.FlareSolverrUrl == "http://flaresolverr:8191"' /config/Jackett/ServerConfig.json
+compose exec -T jackett curl -fsS --max-time 5 http://flaresolverr:8191/health
 
 # JavaScript template literals must reach Node unchanged.
 # shellcheck disable=SC2016
