@@ -114,5 +114,10 @@ on the Web UI tab in qBittorrent's settings. The `qbittorrent` volume stores
 settings and torrent state. The `seedbox-downloads` volume stores the payloads
 separately on the Pi's SSD.
 
+The seedbox uses the tracker for peer discovery. DHT, PeX and local discovery
+are disabled because Toloka releases can arrive without the private flag.
+The queue allows three simultaneous downloads, with no cap on the number of
+active seeds. The startup script applies these preferences to the saved config.
+
 The peer listener uses `51431/tcp` and `51431/udp`. Forward those ports on the
 router only if you want incoming peers over IPv4. The Web UI uses private HTTPS.
