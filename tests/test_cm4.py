@@ -39,9 +39,13 @@ class ControllerTests(unittest.TestCase):
     def test_passwords_are_private_and_stable(self):
         self.invoke("prepare-passwords.py")
         data = dotenv_values(self.env)
-        passwords = [value for key, value in data.items() if key.endswith("_PASSWORD")]
-        self.assertEqual(len(set(passwords)), 5)
-        for password in passwords:
+        passwords = {key: value for key, value in data.items() if key.endswith("_PASSWORD")}
+        expected = {
+            key for key in dotenv_values(self.root / ".env.example") if key.endswith("_PASSWORD")
+        }
+        self.assertEqual(set(passwords), expected)
+        self.assertEqual(len(set(passwords.values())), len(passwords))
+        for password in passwords.values():
             self.assertRegex(password, r"^[A-Za-z0-9]{12}$")
         self.env.chmod(0o644)
         self.invoke("prepare-passwords.py")
