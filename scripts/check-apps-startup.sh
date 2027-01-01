@@ -20,6 +20,9 @@ services:
       homepage.name: ''
   torrserver:
     labels: *local-probe
+  qbittorrent:
+    labels: *local-probe
+    ports: !reset []
 networks:
   proxy:
     name: $project-proxy
@@ -43,9 +46,10 @@ mkdir -p "$HOMELAB_HOMEPAGE_DATA/jackett"
 chmod 0733 "$HOMELAB_HOMEPAGE_DATA/jackett"
 touch "$HOMELAB_HOMEPAGE_DATA/jackett/key" "$HOMELAB_HOMEPAGE_DATA/technitium-token"
 printf '[]\n' > "$HOMELAB_HOMEPAGE_DATA/home-assistant-widgets.json"
-compose up --detach --wait --wait-timeout 120 homepage jackett torrserver trawl
+compose up --detach --wait --wait-timeout 120 homepage jackett torrserver trawl qbittorrent
 compose run --rm --no-deps media-setup
 test -s "$HOMELAB_HOMEPAGE_DATA/jackett/key"
+compose exec -T --user 1000:1000 qbittorrent test -w /downloads
 compose exec -T jackett jq -e '.FlareSolverrUrl == "http://trawl:8191"' /config/Jackett/ServerConfig.json
 solver_response=$(compose exec -T jackett curl -fsS --max-time 45 \
   --json '{"cmd":"request.get","url":"http://jackett:9117/health","maxTimeout":40000}' \
@@ -59,6 +63,7 @@ compose exec -T homepage node --input-type=module -e '
     ["http://127.0.0.1:3000/api/services", "home.olenitut.pp.ua"],
     ["http://jackett:9117/health", "jackett"],
     ["http://torrserver:8090/echo", "torrserver"],
+    ["http://qbittorrent:8080/", "qbittorrent"],
   ];
   for (const [url, host] of checks) {
     const response = await fetch(url, {
@@ -67,4 +72,8 @@ compose exec -T homepage node --input-type=module -e '
     if (!response.ok) throw new Error(`${url} returned HTTP ${response.status}`);
     console.log(`${url} returned HTTP ${response.status}`);
   }
+  const preferences = await fetch("http://qbittorrent:8080/api/v2/app/preferences", {
+    redirect: "error", signal: AbortSignal.timeout(5000),
+  });
+  if (preferences.status !== 403) throw new Error("qBittorrent API must require authentication");
 '

@@ -11,6 +11,7 @@ KEYS = (
     "CM4_HOME_ASSISTANT_PASSWORD",
     "CM4_DOCKHAND_ADMIN_PASSWORD",
     "CM4_TECHNITIUM_ADMIN_PASSWORD",
+    "CM4_QBITTORRENT_PASSWORD",
     "CM4_BACKUP_PASSWORD",
 )
 # Avoid ambiguous characters when typing at the Pi console.

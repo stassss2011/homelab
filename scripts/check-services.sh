@@ -42,5 +42,6 @@ check dockhand /api/health || result=1
 check dns / || result=1
 check jackett /health || result=1
 check torrserver /echo || result=1
+check qbittorrent / || result=1
 check ha / || result=1
 exit "$result"

@@ -1,6 +1,7 @@
 include:
   - homepage/compose.yaml
   - media/compose.yaml
+  - seedbox/compose.yaml
 
 networks:
   proxy:
@@ -12,4 +13,6 @@ networks:
 volumes:
   homepage-docker-socket:
   jackett:
+  qbittorrent:
+  seedbox-downloads:
   torrserver:
