@@ -103,3 +103,16 @@ test calls TRAWL's API against Jackett's local health endpoint.
 Keep TorrServer's admin route private. Its settings and Torznab download
 links can include the Jackett API key. A browser-facing catalog needs
 server-side filtering for those responses.
+
+## Seedbox
+
+Dockhand deploys qBittorrent with the apps stack. Traefik, Technitium and
+Homepage discover its private Web UI at `https://qbittorrent.olenitut.pp.ua/`.
+With a fresh volume, Dockhand's container logs show a temporary `admin`
+password. Sign in and set `CM4_QBITTORRENT_PASSWORD` from the private `.env`
+on the Web UI tab in qBittorrent's settings. The `qbittorrent` volume stores
+settings and torrent state. The `seedbox-downloads` volume stores the payloads
+separately on the Pi's SSD.
+
+The peer listener uses `51431/tcp` and `51431/udp`. Forward those ports on the
+router only if you want incoming peers over IPv4. The Web UI uses private HTTPS.
