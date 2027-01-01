@@ -7,9 +7,14 @@ services:
       PGID: '1000'
       TZ: Europe/Kyiv
       TORRENTING_PORT: '51431'
+      SEEDBOX_PEER_DISCOVERY: 'false'
+      SEEDBOX_MAX_ACTIVE_DOWNLOADS: '3'
+      SEEDBOX_MAX_ACTIVE_UPLOADS: '-1'
+      SEEDBOX_MAX_ACTIVE_TORRENTS: '-1'
     volumes:
       - qbittorrent:/config
       - seedbox-downloads:/downloads
+      - ./qbittorrent-init:/custom-cont-init.d:ro
     ports:
       - '0.0.0.0:51431:51431/tcp'
       - '0.0.0.0:51431:51431/udp'
